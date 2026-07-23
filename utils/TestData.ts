@@ -1,0 +1,30 @@
+import { requiredEnv } from './config';
+
+
+export const users = {
+    validUser: {
+        email: requiredEnv('E2E_VALID_USER_EMAIL'),
+        userName: requiredEnv('E2E_VALID_USER_USERNAME'),
+        password: requiredEnv('E2E_VALID_USER_PASSWORD'),
+    },
+
+
+    invalidUser: {
+        email: 'test@test.com',
+        userName: 'qa',
+        password: 'testestest',
+    },
+} as const;
+
+
+export const routes = {
+        login: '/login',
+        home: '/accounts',
+} as const;
+
+
+export const errorHandling = {
+    errormsg: {
+        invalid: 'login failed',
+    },
+} as const;
