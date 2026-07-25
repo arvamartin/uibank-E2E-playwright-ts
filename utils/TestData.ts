@@ -8,7 +8,6 @@ export const users = {
         password: requiredEnv('E2E_VALID_USER_PASSWORD'),
     },
 
-
     invalidUser: {
         email: 'test@test.com',
         userName: 'qa',
@@ -18,8 +17,9 @@ export const users = {
 
 
 export const routes = {
-        login: '/login',
-        home: '/accounts',
+    welcome: '/welcome',
+    login: '/login',
+    home: '/accounts',
 } as const;
 
 
