@@ -1,13 +1,15 @@
 import test from "@playwright/test";
-import { errorHandling, routes, users } from "../utils/TestData";
-import { LoginPage } from "../pages/LoginPage";
-import { HomePage } from "../pages/HomePage";
+import { errorHandling, routes, users } from "../../utils/TestData";
+import { LoginPage } from "../../pages/LoginPage";
+import { HomePage } from "../../pages/HomePage";
+
 
 test.describe('Authentication Smoke', () => {
 
     let loginPage: LoginPage;
     let homepage: HomePage;
 
+    
     test.beforeEach(async ({ page }) => {
         loginPage = new LoginPage(page);
         homepage = new HomePage(page)
@@ -40,6 +42,7 @@ test.describe('Authentication Smoke', () => {
         await test.step('Verify successful login and redirect to home page', async () => {
             await loginPage.verifyUrl(routes.home);
             await homepage.verifyHeaderElementsAreDisplayed('Accounts', 'Products', 'Help', 'Profile', 'Logout');
+            await homepage.verifySessionTokenExists();
         });
 
     });
@@ -59,6 +62,7 @@ test.describe('Authentication Smoke', () => {
         await test.step('Verify unsuccessful login', async () => {
             await loginPage.verifyUrl(routes.login);
             await loginPage.errorMsgIsPresent(errorHandling.errormsg.invalid);
+            await loginPage.verifySessionTokenIsNotExist()
         })
     });
 

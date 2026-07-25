@@ -20,6 +20,7 @@ export const routes = {
     welcome: '/welcome',
     login: '/login',
     home: '/accounts',
+    account: '/accounts',
 } as const;
 
 

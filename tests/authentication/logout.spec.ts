@@ -1,20 +1,17 @@
 import test from "@playwright/test";
-import { HomePage } from "../pages/HomePage";
-import { routes, users } from "../utils/TestData";
-import { AuthHelper } from "../utils/api/AuthHelper";
+import { HomePage } from "../../pages/HomePage";
+import { AuthHelper } from "../../utils/api/AuthHelper";
+import { users, routes } from "../../utils/TestData";
+
 
 
 test.describe('Authentication Smoke', () => {
-    let homePage: HomePage;
-
-    test.beforeEach(async ({ page }) => {
-        homePage = new HomePage(page)
-    });
 
     test('Successful logout', async ({ page, request }, testInfo) => {
+        const homePage = new HomePage(page);
 
         await test.step('Login by API', async () => {
-            AuthHelper.loginByApi
+            await AuthHelper.loginByApi
                 (
                     page,
                     request,
@@ -38,6 +35,7 @@ test.describe('Authentication Smoke', () => {
         await test.step('Perform logout', async () => {
             await homePage.clickOnLogoutBtn();
             await homePage.verifyUrl(routes.welcome);
+            await homePage.verifySessionTokenIsNotExist();
         });
 
 
