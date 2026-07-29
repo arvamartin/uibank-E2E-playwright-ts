@@ -1,4 +1,4 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 import { baseUrl } from '../utils/config';
 
 
@@ -9,21 +9,6 @@ export class BasePage {
 
     constructor(page: Page) {
         this.page = page;
-    }
-
-     private headerElements = {
-        Logout: () => this.page.getByRole('link', { name: 'Logout' }),
-        Profile: () => this.page.getByRole('link', { name: 'Profile' }),
-        Products: () => this.page.getByRole('button', { name: 'Products' }),
-        Accounts: () => this.page.getByRole('link', { name: 'Account' }),
-        Help: () => this.page.getByRole('link', { name: 'Help' }),
-    };
-
-
-    async verifyHeaderElementsAreDisplayed(...elements: (keyof typeof this.headerElements)[]): Promise<void> {
-        for (const element of elements) {
-            await expect(this.headerElements[element]()).toBeVisible();
-        }
     }
 
     async verifyUrl(route: string): Promise<void> {

@@ -1,22 +1,10 @@
-import test from "@playwright/test";
+import { test } from '../fixtures';
 import { errorHandling, routes, users } from "../../utils/TestData";
-import { LoginPage } from "../../pages/LoginPage";
-import { HomePage } from "../../pages/HomePage";
 
 
 test.describe('Authentication Smoke', () => {
 
-    let loginPage: LoginPage;
-    let homepage: HomePage;
-
-    
-    test.beforeEach(async ({ page }) => {
-        loginPage = new LoginPage(page);
-        homepage = new HomePage(page)
-    });
-
-
-    test('Successful login with valid credentials', async ({ page }, testInfo) => {
+    test('Successful login with valid credentials', async ({ loginPage, homePage, page, headerComponent }, testInfo) => {
 
         await test.step('Open login page', async () => {
             await page.goto(routes.login);
@@ -41,14 +29,14 @@ test.describe('Authentication Smoke', () => {
 
         await test.step('Verify successful login and redirect to home page', async () => {
             await loginPage.verifyUrl(routes.home);
-            await homepage.verifyHeaderElementsAreDisplayed('Accounts', 'Products', 'Help', 'Profile', 'Logout');
-            await homepage.verifySessionTokenExists();
+            await headerComponent.verifyHeaderElementsAreDisplayed('Accounts', 'Products', 'Help', 'Profile', 'Logout');
+            await homePage.verifySessionTokenExists();
         });
 
     });
 
 
-    test('Unsuccessful login with invalid credentials', async ({ page }) => {
+    test('Unsuccessful login with invalid credentials', async ({ loginPage, page }) => {
 
         await test.step('Open login page', async () => {
             await page.goto(routes.login);

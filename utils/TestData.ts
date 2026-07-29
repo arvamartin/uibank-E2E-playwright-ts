@@ -21,6 +21,8 @@ export const routes = {
     login: '/login',
     home: '/accounts',
     account: '/accounts',
+    transferMoney: '/accounts/transfer-money',
+    applyNewAccount: '/accounts/account-apply',
 } as const;
 
 

@@ -1,48 +1,41 @@
-import { test } from "@playwright/test";
-import { HomePage } from "../../pages/HomePage";
+// tests/accounts/account-overview.spec.ts
+import { test } from '../fixtures';
 import { AuthHelper } from "../../utils/api/AuthHelper";
 import { routes, users } from "../../utils/TestData";
-import { AccountsPage } from "../../pages/AccountsPage";
-
-
 
 test.describe('Account Overview Smoke', () => {
-    let accountsPage: AccountsPage;
 
+    test('Verify account overview page and accounts are displayed correctly', async ({ page, request, accountsPage }, testInfo) => {
 
-    test.beforeEach(async ({ page }) => {
-        accountsPage = new AccountsPage(page)
-    });
+        await test.step('Login by API and navigate to account overview', async () => {
+            await AuthHelper.loginByApi(
+                page,
+                request,
+                users.validUser.userName,
+                users.validUser.password
+            );
+            await page.goto(routes.account);
 
-
-    test('Verify account overview page loads', async ({ page, request }, testInfo) => {
-        const homePage = new HomePage(page);
-
-        await test.step('Login by API', async () => {
-            await AuthHelper.loginByApi
-                (
-                    page,
-                    request,
-                    users.validUser.userName,
-                    users.validUser.password
-                );
-
-            await testInfo.attach('Login credentials', {
+            await testInfo.attach('Account Overview Smoke', {
                 body: JSON.stringify(
                     {
                         username: users.validUser.userName,
-                        password: '********',
+                        route: routes.account,
                     },
                     null,
                     2
                 ),
                 contentType: 'application/json',
             });
-        })
+        });
 
-        await test.step('Navigate and verify Accounts page', async () => {
-            await page.goto(routes.account)
+        await test.step('Verify account overview page and accounts are displayed correctly', async () => {
             await accountsPage.verifyAccountOverviewLoaded();
+            
+            await accountsPage.cards.verifyCheckingAccountDisplayed();
+            await accountsPage.cards.verifySavingsAccountDisplayed();
+            await accountsPage.cards.verifyAccountCardsClickable();
+            await accountsPage.cards.verifyAccountBalanceDisplayed();
         });
     });
-})
+});
