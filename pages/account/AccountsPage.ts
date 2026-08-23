@@ -7,7 +7,6 @@ import { AccountCardsComponent } from "./AccountCardComponent";
 export class AccountsPage extends BasePage {
     private readonly welcomeTitle: Locator;
     private readonly accountSummaryText: Locator;
-    private readonly checkingAccountLink: Locator;
     private readonly applyAccountButton: Locator;
     private readonly transferFundsButton: Locator;
     
@@ -17,7 +16,6 @@ export class AccountsPage extends BasePage {
         super(page);
         this.welcomeTitle = page.getByRole('heading', { name: 'Welcome!' });
         this.accountSummaryText = page.getByText('Here is your account summary:');
-        this.checkingAccountLink = page.locator('text=Checking Account'); 
         this.applyAccountButton = page.locator('text=Apply For New Account');
         this.transferFundsButton = page.locator('text=Transfer Funds');
 
@@ -36,7 +34,7 @@ export class AccountsPage extends BasePage {
     }
 
     async openCheckingAccount(): Promise<void> {
-        await this.checkingAccountLink.first().click();
+        await this.cards.openFirstAccount();
     }
 
     async clickApplyForNewAccount(): Promise<void> {

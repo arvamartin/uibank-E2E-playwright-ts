@@ -36,4 +36,34 @@ export class AccountCardsComponent {
             await expect(balanceLocator).toBeVisible();
         }
     }
+
+    async openFirstAccount(): Promise<void> {
+        await this.accountCards.first().locator('a').first().click();
+    }
+
+    async getCheckingAccountName(): Promise<string> {
+        return await this.getFirstAccountName();
+    }
+
+    async getCheckingAccountBalance(): Promise<string> {
+        return await this.getFirstAccountBalance();
+    }
+
+    async getFirstAccountName(): Promise<string> {
+        return await this.getAccountName(0);
+    }
+
+    async getFirstAccountBalance(): Promise<string> {
+        return await this.getAccountBalance(0);
+    }
+
+    private async getAccountName(index: number): Promise<string> {
+        const accountName = await this.accountCards.nth(index).locator('a').first().innerText();
+        return accountName.trim();
+    }
+
+    private async getAccountBalance(index: number): Promise<string> {
+        const balanceText = await this.accountCards.nth(index).getByText(/Account Balance:/).innerText();
+        return balanceText.replace(/Account Balance:\s*/i, '').trim();
+    }
 }
