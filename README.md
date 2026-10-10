@@ -22,10 +22,10 @@ The automated tests currently cover the following areas:
 - Account overview to account details navigation
 - Account details data consistency checks
 - Transaction table and account action visibility checks
-- Navigation from account details to transfer money
+- Navigation from account details to the Transfer Money page
 - API-based login setup for authenticated tests
 
-Planned or in-progress areas:
+Navigation to the Transfer Funds and Apply For New Account pages is covered, but their form/submission flows are not implemented. Planned or in-progress areas:
 
 - Transfer funds flow
 - Apply for new account flow

@@ -1,0 +1,72 @@
+# Project context
+
+This repository contains TypeScript end-to-end tests for the UiPath UI Bank application. It does not contain the application or a local application server; tests use remote application environments.
+
+## Architecture
+
+- `tests/` contains Playwright specs, grouped under `authentication/` and `accounts/`.
+- `tests/fixtures.ts` extends Playwright's `test` with page-object fixtures.
+- `pages/` contains page objects and reusable UI components. `BasePage` provides shared URL and session-token checks.
+- `utils/TestData.ts` contains route constants, test user values, and the invalid-login message.
+- `utils/config.ts` loads dotenv, validates `ENV`, selects the UI base URL, and provides required environment-variable lookup.
+- `utils/api/` contains API-assisted authentication.
+- `playwright.config.ts` is the source for runner settings.
+
+The implementation uses Playwright Test, TypeScript, and dotenv. `package.json` currently defines no npm scripts and no lint tool or TypeScript compiler dependency. `tsconfig.json` enables strict checking options and includes `pages/**/*.ts`, `tests/**/*.ts`, `utils/**/*.ts`, and `playwright.config.ts`, but there is no project-provided type-check command.
+
+## Configuration and environments
+
+`ENV` accepts `dev`, `qa`, or `prod`; absent `ENV` defaults to `prod`. `utils/config.ts` maps these to the UI hosts `https://dev-uibank.uipath.com`, `https://qa-uibank.uipath.com`, and `https://uibank.uipath.com`.
+
+`utils/TestData.ts` reads `E2E_VALID_USER_EMAIL`, `E2E_VALID_USER_USERNAME`, and `E2E_VALID_USER_PASSWORD` at import time. Consequently, those values are required to load specs that import `TestData`, including invalid-login tests. Put local values in `.env`; do not print, commit, or include credentials, session tokens, or private account data in reports or attachments.
+
+Important environment limitation: `utils/api/AuthApi.ts` posts login credentials to the fixed production API host `https://uibank-api.azurewebsites.net/api/users/login`, while the browser UI host follows `ENV`. API-assisted login against a non-production UI therefore still calls production API. Treat this as a cross-environment risk when selecting `ENV` and test accounts.
+
+## Playwright settings
+
+Verified from `playwright.config.ts`:
+
+- Test directory: `./tests`; `fullyParallel: true`.
+- Projects: Chromium (`Desktop Chrome`), Firefox (`Desktop Firefox`), and WebKit (`Desktop Safari`).
+- `headless: false` (headed by default); `baseURL` comes from `utils/config.ts`.
+- Test timeout: 30 seconds; expect timeout: 5 seconds.
+- Retries: one locally and two when `CI` is truthy; workers: three locally and one when `CI` is truthy.
+- `forbidOnly` is enabled when `CI` is truthy.
+- Reporters: `list` and HTML (`open: 'never'`). Trace collection is `on-first-retry`.
+- No `webServer` is configured.
+
+## Commands
+
+There are currently no npm scripts. Common project commands:
+
+```bash
+npm install
+npx playwright install
+npx playwright test
+npx playwright test tests/authentication/login.spec.ts
+npx playwright test --project=chromium
+npx playwright show-report
+npx playwright show-trace path/to/trace.zip
+```
+
+No lint command is configured. Although `tsconfig.json` exists, the repository does not declare `typescript` or define a type-check script, so do not present `tsc --noEmit` as a supported project command.
+
+## Implemented test coverage
+
+Coverage is determined by nonempty specs, not filenames or page-object methods:
+
+- `tests/authentication/login.spec.ts`: successful UI login (redirect, header items, session token) and invalid login (error message, no session token).
+- `tests/authentication/logout.spec.ts`: API-assisted login followed by logout (welcome route, session token cleared).
+- `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and balance labels.
+- `tests/accounts/account-overview-navigation.spec.ts`: navigation from overview to Transfer Funds and Apply For New Account routes, and browser-back navigation to overview.
+- `tests/accounts/account-details.spec.ts`: account detail display and consistency with overview, transaction table/actions visibility, and navigation to Transfer Money.
+
+`tests/accounts/transfer-funds.spec.ts` and `tests/accounts/apply-account.spec.ts` are empty. The suite tests navigation to those pages but does not implement a funds transfer or account application. Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
+
+## Navigation and known limitations
+
+`utils/TestData.ts` is the route source used by current page objects and specs. Direct `page.goto()` is used for setup; tested user navigation is performed through page-object actions and verified against a route or page-loaded assertion. Account details have a dynamic account ID in the URL. Account overview navigation coverage currently lives in `tests/accounts/account-overview-navigation.spec.ts`.
+
+Tests run fully parallel against external state. A dedicated browser context does not isolate or reset remote bank data. The current authenticated account specs use the configured valid user, so concurrent or repeated runs can access the same account. Avoid actions that mutate shared data unless the test account and environment are intentionally selected and safe for that run. The current implemented cases primarily inspect, navigate, authenticate, and log out; future transfer/application tests may change persistent state.
+
+The README is user-facing project documentation; keep its coverage and planned-work statements aligned with the implemented specs described above.
