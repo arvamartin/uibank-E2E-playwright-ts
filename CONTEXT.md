@@ -60,8 +60,9 @@ Coverage is determined by nonempty specs, not filenames or page-object methods:
 - `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and balance labels.
 - `tests/accounts/account-overview-navigation.spec.ts`: navigation from overview to Transfer Funds and Apply For New Account routes, and browser-back navigation to overview.
 - `tests/accounts/account-details.spec.ts`: account detail display and consistency with overview, transaction table/actions visibility, and navigation to Transfer Money.
+- `tests/accounts/transfer-funds.spec.ts`: transfer form controls, available account choices, and amount entry; it stops before transaction review/submission to avoid changing shared remote balances.
 
-`tests/accounts/transfer-funds.spec.ts` and `tests/accounts/apply-account.spec.ts` are empty. The suite tests navigation to those pages but does not implement a funds transfer or account application. Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
+`tests/accounts/apply-account.spec.ts` is empty. The suite does not implement a transaction review/submission or account application. Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
 
 ## Navigation and known limitations
 

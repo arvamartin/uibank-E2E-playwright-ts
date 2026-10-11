@@ -23,11 +23,11 @@ The automated tests currently cover the following areas:
 - Account details data consistency checks
 - Transaction table and account action visibility checks
 - Navigation from account details to the Transfer Money page
+- Transfer Funds form controls, account choices, and amount entry
 - API-based login setup for authenticated tests
 
-Navigation to the Transfer Funds and Apply For New Account pages is covered, but their form/submission flows are not implemented. Planned or in-progress areas:
+The Transfer Funds tests stop before reviewing or submitting a transaction so they do not mutate shared remote account balances. The Apply For New Account submission flow is not implemented. Planned or in-progress areas:
 
-- Transfer funds flow
 - Apply for new account flow
 - Additional negative and edge case coverage
 - CI execution workflow
