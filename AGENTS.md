@@ -2,6 +2,8 @@
 
 Use [CONTEXT.md](CONTEXT.md) as the source of truth for project architecture, configuration, environments, commands, implemented coverage, navigation, and known limitations. Follow the user's request first and keep changes scoped.
 
+Use [implementation_plan.md](implementation_plan.md) as the source of truth when proposing, designing, or creating tests. Before adding coverage, map the scenario to the plan's smoke or regression scope, implementation phases, and definition of done. Implement only scenarios supported by this repository and application; respect its test-data, environment, and financial-safety constraints. Treat the plan as a guide to apply incrementally within existing project conventions, not as permission to invent unsupported capabilities or expand the current request. If the plan and `CONTEXT.md` disagree about current project facts, use `CONTEXT.md` for those facts and document material gaps or assumptions.
+
 ## Page Object Model
 
 - Keep specs focused on scenario intent and orchestration. Put reusable UI actions, selectors, and assertions in the relevant page object or component under `pages/`.
