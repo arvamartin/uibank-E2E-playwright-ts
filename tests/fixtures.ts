@@ -4,7 +4,9 @@ import { HomePage } from '../pages/HomePage';
 import { AccountsPage } from '../pages/account/AccountsPage';
 import { AccountDetailsPage } from '../pages/account/AccountDetailsPage';
 import { TransferFundsPage } from '../pages/account/TransferFundsPage';
+import { ApplyAccountPage } from '../pages/account/ApplyAccountPage';
 import { HeaderComponent } from '../pages/components/HeaderComponent';
+import { TransactionHistoryComponent } from '../pages/components/TransactionHistoryComponent';
 
 type MyFixtures = {
   loginPage: LoginPage;
@@ -12,7 +14,9 @@ type MyFixtures = {
   accountsPage: AccountsPage;
   accountDetailsPage: AccountDetailsPage;
   transferFundsPage: TransferFundsPage;
+  applyAccountPage: ApplyAccountPage;
   headerComponent: HeaderComponent;
+  transactionHistoryComponent: TransactionHistoryComponent;
 };
 
 export const test = base.extend<MyFixtures>({
@@ -31,7 +35,13 @@ export const test = base.extend<MyFixtures>({
   transferFundsPage: async ({ page }, use) => {
     await use(new TransferFundsPage(page));
   },
+  applyAccountPage: async ({ page }, use) => {
+    await use(new ApplyAccountPage(page));
+  },
   headerComponent: async ({ page }, use) => {
     await use(new HeaderComponent(page));
+  },
+  transactionHistoryComponent: async ({ page }, use) => {
+    await use(new TransactionHistoryComponent(page));
   },
 });

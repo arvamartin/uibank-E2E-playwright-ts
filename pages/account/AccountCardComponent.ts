@@ -37,8 +37,22 @@ export class AccountCardsComponent {
         }
     }
 
+    async verifyAccountWithNicknameDisplayed(nickname: string): Promise<void> {
+        const accountCard = this.accountCards.filter({ hasText: nickname });
+
+        await expect(accountCard, `The new account '${nickname}' should be visible in the account overview.`).toHaveCount(1);
+        await expect(accountCard.getByRole('link', { name: nickname, exact: true })).toBeVisible();
+    }
+
     async openFirstAccount(): Promise<void> {
-        await this.accountCards.first().locator('a').first().click();
+        await this.accountCards.first().locator('a').first().click({ noWaitAfter: true });
+    }
+
+    async openAccountByName(accountName: string): Promise<void> {
+        await this.accountCards
+            .filter({ hasText: accountName })
+            .getByRole('link', { name: accountName, exact: true })
+            .click({ noWaitAfter: true });
     }
 
     async getCheckingAccountName(): Promise<string> {

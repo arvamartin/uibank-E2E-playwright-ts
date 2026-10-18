@@ -22,6 +22,7 @@ export const routes = {
     home: '/accounts',
     account: '/accounts',
     transferMoney: '/accounts/transfer-money',
+    accountMaintenance: '/accounts/maintenance',
     applyNewAccount: '/accounts/account-apply',
 } as const;
 
@@ -30,4 +31,14 @@ export const errorHandling = {
     errormsg: {
         invalid: 'login failed',
     },
+} as const;
+
+export const transfers = {
+    controlledAmount: '1',
+    formattedControlledAmount: '$1.00',
+} as const;
+
+export const accountApplication = {
+    nicknamePrefix: 'E2E-Account',
+    accountType: 'Checking',
 } as const;

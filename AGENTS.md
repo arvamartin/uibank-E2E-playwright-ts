@@ -18,6 +18,18 @@ Use [implementation_plan.md](implementation_plan.md) as the source of truth when
 - Prefer UI login tests for authentication behavior. API-assisted login is a setup shortcut and calls the fixed production API; consider the environment mismatch before using it with a non-production UI.
 - Update relevant specs when changing page behavior. Do not claim a flow is covered just because its page object or route exists.
 
+## Feature-test workflow
+
+For a new or changed UI workflow, use this sequence unless the user explicitly requests a different approach:
+
+1. Inspect the relevant live UI in the browser before writing selectors or assertions. Record only observed controls, routes, option values, result states, and limitations; do not infer unsupported behavior.
+2. Map the scenario to `@smoke`, `@regression`, and, when it changes persistent remote state, `@mutation`. Keep the smoke case fast and navigation-focused; use regression tests for form behavior, validations, and meaningful business outcomes.
+3. Add or extend a page object/component and its fixture before adding test orchestration. Do not put reusable selectors, helper functions, or business assertions in a `.spec.ts` file.
+4. Assert the user-visible business outcome, not merely clicks or URLs. For transfers, verify the source and destination account histories and both resulting balances when the application supports them.
+5. Give mutable workflows unique controlled data. If the available remote data is shared and cannot support safe parallel execution, isolate the workflow to one browser/project or document the required serial execution; do not hide data races with fixed waits or retries.
+6. Use bounded Playwright polling for eventually consistent results. Treat a verified mismatch between expected behavior and the observed UI as an application defect; do not weaken the expected result merely to make the test pass.
+7. After changes, run the supported static checks and only safe, non-mutating relevant tests. Do not execute a state-changing workflow without the user's request and an intentionally safe test account/environment. Report both completed validation and any execution blocker clearly.
+
 ## Diagnostics and safe execution
 
 - Add `testInfo.attach` only for useful, minimal diagnostics. Use an appropriate content type and descriptive name. Never attach passwords, tokens, `.env` contents, private account data, or unnecessary identifying information; mask secrets if credential context is essential.

@@ -37,6 +37,14 @@ export class AccountsPage extends BasePage {
         await this.cards.openFirstAccount();
     }
 
+    async openAccountByName(accountName: string): Promise<void> {
+        await this.cards.openAccountByName(accountName);
+    }
+
+    async verifyAccountWithNicknameDisplayed(nickname: string): Promise<void> {
+        await this.cards.verifyAccountWithNicknameDisplayed(nickname);
+    }
+
     async clickApplyForNewAccount(): Promise<void> {
         await this.applyAccountButton.click();
     }

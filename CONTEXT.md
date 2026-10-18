@@ -32,7 +32,7 @@ Verified from `playwright.config.ts`:
 - Test timeout: 30 seconds; expect timeout: 5 seconds.
 - Retries: one locally and two when `CI` is truthy; workers: three locally and one when `CI` is truthy.
 - `forbidOnly` is enabled when `CI` is truthy.
-- Reporters: `list` and HTML (`open: 'never'`). Trace collection is `on-first-retry`.
+- Reporters: `list` and HTML (`open: 'never'`). Trace collection is `on-first-retry`; screenshots are retained `only-on-failure`.
 - No `webServer` is configured.
 
 ## Commands
@@ -60,14 +60,15 @@ Coverage is determined by nonempty specs, not filenames or page-object methods:
 - `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and balance labels.
 - `tests/accounts/account-overview-navigation.spec.ts`: navigation from overview to Transfer Funds and Apply For New Account routes, and browser-back navigation to overview.
 - `tests/accounts/account-details.spec.ts`: account detail display and consistency with overview, transaction table/actions visibility, and navigation to Transfer Money.
-- `tests/accounts/transfer-funds.spec.ts`: transfer form controls, available account choices, and amount entry; it stops before transaction review/submission to avoid changing shared remote balances.
+- `tests/accounts/transfer-funds.spec.ts`: transfer form controls and a controlled first-account-to-second-account workflow that verifies both accounts' resulting balances and transfer-history rows. The mutating workflow is Chromium-only because it uses a shared remote account pair.
+- `tests/accounts/apply-account.spec.ts`: account-application navigation, form controls, account-type choices, back navigation, incomplete-application protection, and a tagged `@mutation` account-creation workflow that verifies the creation result and account overview.
 
-`tests/accounts/apply-account.spec.ts` is empty. The suite does not implement a transaction review/submission or account application. Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
+Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
 
 ## Navigation and known limitations
 
 `utils/TestData.ts` is the route source used by current page objects and specs. Direct `page.goto()` is used for setup; tested user navigation is performed through page-object actions and verified against a route or page-loaded assertion. Account details have a dynamic account ID in the URL. Account overview navigation coverage currently lives in `tests/accounts/account-overview-navigation.spec.ts`.
 
-Tests run fully parallel against external state. A dedicated browser context does not isolate or reset remote bank data. The current authenticated account specs use the configured valid user, so concurrent or repeated runs can access the same account. Avoid actions that mutate shared data unless the test account and environment are intentionally selected and safe for that run. The current implemented cases primarily inspect, navigate, authenticate, and log out; future transfer/application tests may change persistent state.
+Tests run fully parallel against external state. A dedicated browser context does not isolate or reset remote bank data. The current authenticated account specs use the configured valid user, so concurrent or repeated runs can access the same account. The transfer and `@mutation` account-application workflows mutate persistent state; run them only with an intentionally selected, safe test account and environment.
 
 The README is user-facing project documentation; keep its coverage and planned-work statements aligned with the implemented specs described above.
