@@ -19,6 +19,8 @@ export const users = {
 export const routes = {
     welcome: '/welcome',
     login: '/login',
+    passwordRequest: '/password-request',
+    registration: '/register-account',
     home: '/accounts',
     account: '/accounts',
     transferMoney: '/accounts/transfer-money',
@@ -29,11 +31,18 @@ export const routes = {
 
 export const errorHandling = {
     errormsg: {
+        missingUsername: 'username or email is required',
         invalid: 'login failed',
     },
 } as const;
 
+export const transactionFilters = {
+    noMatch: 'E2ENoSuchTransactionKeyword',
+} as const;
+
 export const transfers = {
+    cent: '0.01',
+    formattedCent: '$0.01',
     controlledAmount: '1',
     formattedControlledAmount: '$1.00',
 } as const;

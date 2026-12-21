@@ -12,7 +12,7 @@ This repository contains TypeScript end-to-end tests for the UiPath UI Bank appl
 - `utils/api/` contains API-assisted authentication.
 - `playwright.config.ts` is the source for runner settings.
 
-The implementation uses Playwright Test, TypeScript, and dotenv. `package.json` currently defines no npm scripts and no lint tool or TypeScript compiler dependency. `tsconfig.json` enables strict checking options and includes `pages/**/*.ts`, `tests/**/*.ts`, `utils/**/*.ts`, and `playwright.config.ts`, but there is no project-provided type-check command.
+The implementation uses Playwright Test, TypeScript, and dotenv. `package.json` provides read-only smoke and regression scripts and does not declare a lint tool or TypeScript compiler dependency. `tsconfig.json` enables strict checking options and includes `pages/**/*.ts`, `tests/**/*.ts`, `utils/**/*.ts`, and `playwright.config.ts`, but there is no project-provided type-check command.
 
 ## Configuration and environments
 
@@ -30,21 +30,21 @@ Verified from `playwright.config.ts`:
 - Projects: Chromium (`Desktop Chrome`), Firefox (`Desktop Firefox`), and WebKit (`Desktop Safari`).
 - `headless: false` (headed by default); `baseURL` comes from `utils/config.ts`.
 - Test timeout: 30 seconds; expect timeout: 5 seconds.
-- Retries: one locally and two when `CI` is truthy; workers: three locally and one when `CI` is truthy.
+- Retries: one locally and two when `CI` is truthy; workers: set by the local config and one when `CI` is truthy.
 - `forbidOnly` is enabled when `CI` is truthy.
 - Reporters: `list` and HTML (`open: 'never'`). Trace collection is `on-first-retry`; screenshots are retained `only-on-failure`.
 - No `webServer` is configured.
 
 ## Commands
 
-There are currently no npm scripts. Common project commands:
+The npm suite commands use two workers and exclude both remote mutations. An unfiltered Playwright run includes account creation and transfer confirmation.
 
 ```bash
 npm install
 npx playwright install
-npx playwright test
-npx playwright test tests/authentication/login.spec.ts
-npx playwright test --project=chromium
+npm run test:smoke
+npm run test:regression
+npm run test:regression -- --project=chromium
 npx playwright show-report
 npx playwright show-trace path/to/trace.zip
 ```
@@ -55,15 +55,16 @@ No lint command is configured. Although `tsconfig.json` exists, the repository d
 
 Coverage is determined by nonempty specs, not filenames or page-object methods:
 
-- `tests/authentication/login.spec.ts`: successful UI login (redirect, header items, session token) and invalid login (error message, no session token).
-- `tests/authentication/logout.spec.ts`: API-assisted login followed by logout (welcome route, session token cleared).
-- `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and balance labels.
+- `tests/authentication/login.spec.ts`: welcome-to-login navigation, successful UI login, invalid and missing credentials, recovery after failure, reload, password reset and registration entry points.
+- `tests/authentication/logout.spec.ts`: API-assisted login followed by logout, guest navigation and session removal across reload.
+- `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and formatted USD balances for multiple accounts.
 - `tests/accounts/account-overview-navigation.spec.ts`: navigation from overview to Transfer Funds and Apply For New Account routes, and browser-back navigation to overview.
 - `tests/accounts/account-details.spec.ts`: account detail display and consistency with overview, transaction table/actions visibility, and navigation to Transfer Money.
-- `tests/accounts/transfer-funds.spec.ts`: transfer form controls and a controlled first-account-to-second-account workflow that verifies both accounts' resulting balances and transfer-history rows. The mutating workflow is Chromium-only because it uses a shared remote account pair.
-- `tests/accounts/apply-account.spec.ts`: account-application navigation, form controls, account-type choices, back navigation, incomplete-application protection, and a tagged `@mutation` account-creation workflow that verifies the creation result and account overview.
+- `tests/accounts/transfer-funds.spec.ts`: required account choices, review, edit and cancellation with balance checks, plus a controlled first-account-to-second-account workflow that verifies both accounts' resulting balances and transfer-history rows. The mutating workflow is Chromium-only because it uses a shared remote account pair.
+- `tests/accounts/apply-account.spec.ts`: account-application navigation, form controls, account-type choices, back navigation, discarding a savings draft, a write guard that flags attempted incomplete submissions, and a tagged `@mutation` account-creation workflow that verifies the creation result and account overview.
+- `tests/accounts/transaction-history.spec.ts`: populated transactions, dates, currency, statement PDF, export, filters, empty results, reset, date sorting and pagination.
 
-Other cases in the README's planned list, such as broader negative/edge coverage and CI workflow, are not established by these specs.
+The seven smoke cases also belong to the 33 read-only regression cases. Two more regression cases carry `@mutation`. Pagination needs at least six transactions on the first account. Application and transfer tests that use `blockWrites` reject unexpected write requests locally. See README for observed UI limitations.
 
 ## Navigation and known limitations
 

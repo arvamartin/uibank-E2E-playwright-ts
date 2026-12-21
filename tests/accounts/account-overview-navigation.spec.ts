@@ -2,7 +2,7 @@ import { test } from '../fixtures';
 import { AuthHelper } from "../../utils/api/AuthHelper";
 import { routes, users } from "../../utils/TestData";
 
-test.describe('Account Overview Navigation Smoke', () => {
+test.describe('@regression @accounts Account Overview Navigation', () => {
 
     test.beforeEach(async ({ page, request }, testInfo) => {
         await AuthHelper.loginByApi(
@@ -20,13 +20,13 @@ test.describe('Account Overview Navigation Smoke', () => {
     });
 
 
-    test('Verify navigation to Transfer Funds page', async ({ accountsPage }) => {
+    test('@smoke Verify navigation to Transfer Funds page', async ({ accountsPage, transferFundsPage }) => {
         await test.step('Click on Transfer Funds button', async () => {
             await accountsPage.clickTransferFunds();
         });
 
         await test.step('Verify URL routes successfully to Transfer Funds', async () => {
-            await accountsPage.verifyUrl(routes.transferMoney);
+            await transferFundsPage.verifyPageLoaded();
         });
     });
 
@@ -37,7 +37,7 @@ test.describe('Account Overview Navigation Smoke', () => {
         });
 
         await test.step('Verify URL routes successfully to Apply Account', async () => {
-            await accountsPage.verifyUrl(routes.applyNewAccount)
+            await accountsPage.verifyUrl(routes.applyNewAccount);
         });
     });
 
@@ -49,7 +49,7 @@ test.describe('Account Overview Navigation Smoke', () => {
 
         await test.step('Trigger browser back and verify Accounts Overview route', async () => {
             await page.goBack();
-            await accountsPage.verifyUrl(routes.account)
+            await accountsPage.verifyAccountOverviewLoaded();
         });
     });
 

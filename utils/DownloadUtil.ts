@@ -1,15 +1,27 @@
 import { Download } from '@playwright/test';
-import { mkdir, stat } from 'node:fs/promises';
+import { mkdir, readFile, stat } from 'node:fs/promises';
 import path from 'node:path';
 
 export class DownloadUtil {
-    static async saveAndVerify(download: Download, destinationDirectory: string): Promise<string> {
+    static async verifyPdf(filePath: string): Promise<void> {
+        const bytes = await readFile(filePath);
+        if (bytes.subarray(0, 5).toString('ascii') !== '%PDF-') {
+            throw new Error('Expected the downloaded account statement to be a PDF.');
+        }
+    }
+
+    static async saveAndVerify(
+        download: Download,
+        destinationDirectory: string,
+        fallbackFileName?: string
+    ): Promise<string> {
         const failure = await download.failure();
         if (failure) {
             throw new Error(`Download failed: ${failure}`);
         }
 
-        const fileName = path.basename(download.suggestedFilename());
+        // WebKit can deliver the statement blob without a suggested filename.
+        const fileName = path.basename(download.suggestedFilename() || fallbackFileName || '');
         if (!fileName) {
             throw new Error('Download did not provide a filename.');
         }

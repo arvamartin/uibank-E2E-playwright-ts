@@ -56,14 +56,21 @@ export class TransactionHistoryComponent {
     }
 
     async downloadStatement(): Promise<Download> {
-        const download = this.page.waitForEvent('download', { timeout: 5_000 });
-        await this.downloadStatementControl.click();
+        await this.readRows();
+        const [download] = await Promise.all([
+            // The PDF may download from a popup rather than the account page.
+            this.page.context().waitForEvent('download', { timeout: 10_000 }),
+            this.downloadStatementControl.click(),
+        ]);
         return download;
     }
 
     async downloadTransactions(): Promise<Download> {
-        const download = this.page.waitForEvent('download');
-        await this.downloadTransactionsControl.click();
+        await this.readRows();
+        const [download] = await Promise.all([
+            this.page.waitForEvent('download', { timeout: 10_000 }),
+            this.downloadTransactionsControl.click(),
+        ]);
         return download;
     }
 
@@ -77,8 +84,7 @@ export class TransactionHistoryComponent {
     }
 
     async getTransactionCount(): Promise<number> {
-        const rowCount = await this.getTransactionRows().count();
-        return Math.max(0, rowCount - 1);
+        return this.dataRows.count();
     }
 
     async verifyTransferToTransaction(
@@ -129,67 +135,116 @@ export class TransactionHistoryComponent {
         ).toBe(true);
     }
 
-    private async getTransactionRowValues(): Promise<string[][]> {
-        const transactionRows = this.getTransactionRows();
-        const rowCount = await transactionRows.count();
+    private get dataRows(): Locator {
+        return this.transactionTable.getByRole('row').filter({ has: this.page.getByRole('cell') });
+    }
 
-        return Promise.all(
-            Array.from({ length: Math.max(0, rowCount - 1) }, (_, index) =>
-                transactionRows.nth(index + 1).getByRole('cell').allInnerTexts()
-            )
+    private async getTransactionRowValues(): Promise<string[][]> {
+        return this.dataRows.evaluateAll(rows =>
+            rows.map(row => Array.from(row.querySelectorAll('td'), cell => cell.innerText.trim()))
         );
     }
 
-    async getDistinctKeywordFromFirstTransaction(): Promise<string> {
-        const transactionRows = this.getTransactionRows();
-        const rowCount = await transactionRows.count();
-        const descriptions = await Promise.all(
-            Array.from({ length: rowCount - 1 }, (_, index) =>
-                transactionRows.nth(index + 1).getByRole('cell').nth(3).innerText()
-            )
-        );
-        const firstDescription = descriptions[0]?.trim() ?? '';
-        const keywords = firstDescription.match(/[A-Za-z]{3,}/g) ?? [];
-        const distinctKeyword = keywords.find((keyword) =>
-            descriptions.slice(1).every((description) => !description.toLowerCase().includes(keyword.toLowerCase()))
-        );
+    async readRows(): Promise<string[][]> {
+        await expect(this.dataRows.first(), 'Expected a populated transaction history').toBeVisible();
+        return this.getTransactionRowValues();
+    }
 
-        expect(distinctKeyword, 'The first transaction should contain a non-identifier keyword distinct from other transactions').toBeTruthy();
-        return distinctKeyword as string;
+    async getKeywordFromFirstTransaction(): Promise<string> {
+        const descriptions = (await this.readRows()).map(row => row[3]?.toLowerCase() ?? '');
+        const words = descriptions[0]?.match(/[a-z]{2,}/g) ?? [];
+        // Repeated transfers can share a description. Prefer a word that excludes other rows.
+        const keyword = words.find(word => descriptions.some(text => !text.includes(word))) ?? words[0];
+        if (!keyword) throw new Error('Expected a searchable word in the first transaction description.');
+        return keyword;
     }
 
     async filterByKeyword(keyword: string): Promise<void> {
+        // UiBank applies its filter on keyup, including when clearing the input.
         await this.filterByKeywordInput.fill(keyword);
+        await this.filterByKeywordInput.press('End');
         await expect(this.filterByKeywordInput).toHaveValue(keyword);
     }
 
     async verifyFilteredTransactionsContain(keyword: string): Promise<void> {
-        const transactionRows = this.getTransactionRows();
-        const rowCount = await transactionRows.count();
+        await expect.poll(async () => {
+            const rows = await this.getTransactionRowValues();
+            return rows.length > 0 && rows.every(row => row[3]?.toLowerCase().includes(keyword));
+        }, { message: 'Every visible description should include the filter keyword' }).toBe(true);
+    }
 
-        expect(rowCount, 'Filtered transaction history should contain at least one transaction row').toBeGreaterThan(1);
+    async verifyEmptyResults(): Promise<void> {
+        await expect(this.dataRows).toHaveCount(0);
+        await expect(this.page.getByText('0 of 0', { exact: true })).toBeVisible();
+        await expect(this.page.getByRole('button', { name: 'Next page' })).toBeDisabled();
+        await expect(this.page.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+    }
 
-        const firstDescription = transactionRows.nth(1).getByRole('cell').nth(3);
+    async verifyRowsMatch(expected: string[][]): Promise<void> {
+        await expect(this.dataRows).toHaveCount(expected.length);
+        await expect.poll(async () =>
+            JSON.stringify(await this.getTransactionRowValues()) === JSON.stringify(expected),
+            { message: 'The transaction rows and their order should match the original page' }
+        ).toBe(true);
+    }
 
-        await expect(firstDescription).toContainText(keyword);
-
-        for (let index = 1; index < rowCount; index++) {
-            await expect(transactionRows.nth(index).getByRole('cell').nth(3)).toContainText(keyword);
+    async verifyDisplayedValues(): Promise<void> {
+        const usd = /^-?\$\d{1,3}(?:,\d{3})*\.\d{2}$/;
+        const rows = await this.readRows();
+        expect(rows.length).toBeGreaterThan(0);
+        for (const [index, [date, amount, balance, description]] of rows.entries()) {
+            const label = 'Transaction row ' + (index + 1);
+            this.parseDate(date, label);
+            expect(usd.test(amount ?? ''), label + ' should have a USD amount').toBe(true);
+            expect(usd.test(balance ?? ''), label + ' should have a USD balance').toBe(true);
+            expect(Boolean(description), label + ' should have a description').toBe(true);
         }
     }
 
-    private getTransactionRows(): Locator {
-        return this.transactionTable.getByRole('row');
+    private parseDate(value: string | undefined, label: string): number {
+        if (!value || !/^\d{2}\/\d{2}\/\d{2}$/.test(value)) {
+            throw new Error(label + ' should have an MM/DD/YY date');
+        }
+        const [month = 0, day = 0, year = 0] = value.split('/').map(Number);
+        const date = new Date(Date.UTC(2000 + year, month - 1, day));
+        expect(date.getUTCMonth() + 1 === month && date.getUTCDate() === day,
+            label + ' should have a valid calendar date').toBe(true);
+        return date.getTime();
+    }
+
+    async sortAndVerifyDates(direction: 'ascending' | 'descending'): Promise<void> {
+        await expect(this.dataRows.nth(1)).toBeVisible();
+        await this.dateColumnHeader.getByRole('button', { name: 'Date' }).click();
+        await expect(this.dateColumnHeader).toHaveAttribute('aria-sort', direction);
+        const rows = await this.readRows();
+        const dates = rows.map((row, i) => this.parseDate(row[0], 'Row ' + (i + 1)));
+        expect(dates.length).toBeGreaterThan(1);
+        const sorted = [...dates].sort((a, b) => direction === 'ascending' ? a - b : b - a);
+        expect(dates, 'Transaction dates should be ' + direction).toEqual(sorted);
+    }
+
+    async useFiveRowPages(): Promise<string[][]> {
+        const original = await this.readRows();
+        expect(original.length, 'Pagination requires at least six transactions').toBeGreaterThan(5);
+        await this.page.getByRole('combobox', { name: /Items per page/ }).click();
+        await this.page.getByRole('option', { name: '5', exact: true }).click();
+        await expect(this.page.getByRole('button', { name: 'Previous page' })).toBeDisabled();
+        await this.verifyRowsMatch(original.slice(0, 5));
+        return original;
+    }
+
+    async changePage(direction: 'Next' | 'Previous', original: string[][]): Promise<void> {
+        await this.page.getByRole('button', { name: direction + ' page', exact: true }).click();
+        const start = direction === 'Next' ? 5 : 0;
+        await this.verifyRowsMatch(original.slice(start, start + 5));
+        const previous = this.page.getByRole('button', { name: 'Previous page' });
+        if (start === 0) await expect(previous).toBeDisabled();
+        else await expect(previous).toBeEnabled();
     }
 
     private async getFirstTransactionCellValues(): Promise<string[]> {
-        const transactionRows = this.getTransactionRows();
-        const rowCount = await transactionRows.count();
-
-        expect(rowCount, 'Transaction history should contain at least one transaction row').toBeGreaterThan(1);
-
-        const firstTransactionRow = transactionRows.nth(1);
-        await expect(firstTransactionRow).toBeVisible();
+        const firstTransactionRow = this.dataRows.first();
+        await expect(firstTransactionRow, 'Expected a populated transaction history').toBeVisible();
         return firstTransactionRow.getByRole('cell').allInnerTexts();
     }
 }

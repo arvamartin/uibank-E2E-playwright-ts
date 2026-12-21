@@ -56,6 +56,12 @@ export class ApplyAccountPage extends BasePage {
         await expect(this.accountTypeSelect).toHaveValue(accountType.toLowerCase());
     }
 
+    async verifyBlankApplication(): Promise<void> {
+        await this.verifyPageLoaded();
+        await expect(this.nicknameInput).toHaveValue('');
+        await expect(this.accountTypeSelect).toHaveValue('');
+    }
+
     async apply(): Promise<void> {
         await this.applyButton.click();
     }
@@ -65,6 +71,8 @@ export class ApplyAccountPage extends BasePage {
     }
 
     async verifyIncompleteApplicationIsRejected(): Promise<void> {
+        await expect(this.accountTypeSelect).toHaveJSProperty('required', true);
+        await expect(this.accountTypeSelect).toHaveValue('');
         await expect(
             this.page,
             'An incomplete application must remain on the application form and must not create an account.'

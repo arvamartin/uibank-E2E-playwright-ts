@@ -22,19 +22,15 @@ export class BasePage {
 
     
     async verifySessionTokenExists(): Promise<void> {
-        const token = await this.page.evaluate(() =>
-            localStorage.getItem('sessionToken')
-        );
-
-        expect(token).not.toBeNull();
+        await expect.poll(() => this.page.evaluate(() =>
+            Boolean(localStorage.getItem('sessionToken'))
+        )).toBe(true);
     }
 
 
     async verifySessionTokenIsNotExist(): Promise<void> {
-        const token = await this.page.evaluate(() =>
-            localStorage.getItem('sessionToken')
-        );
-
-        expect(token).toBeNull();
+        await expect.poll(() => this.page.evaluate(() =>
+            localStorage.getItem('sessionToken') === null
+        )).toBe(true);
     }
 }

@@ -47,8 +47,8 @@ export class TransferFundsPage extends BasePage {
     }
 
     async verifyAccountChoicesAvailable(): Promise<void> {
-        expect(await this.fromAccountSelect.locator("option").count()).toBeGreaterThan(0);
-        expect(await this.toAccountSelect.locator("option").count()).toBeGreaterThan(0);
+        await expect(this.fromAccountSelect.locator('option').first()).toBeAttached();
+        await expect(this.toAccountSelect.locator('option').first()).toBeAttached();
     }
 
     async selectFirstSourceAndSecondDestinationAccounts(): Promise<SelectedTransferAccounts> {
@@ -68,7 +68,7 @@ export class TransferFundsPage extends BasePage {
         const [, accountName, accountId, balance] = match ?? [];
 
         if (!accountName || !accountId || !balance) {
-            throw new Error(`Unable to read the selected account: ${selectedAccount}`);
+            throw new Error('Expected the account name, identifier and USD balance in the selected option.');
         }
 
         return { accountName, accountId, balance };
@@ -85,7 +85,48 @@ export class TransferFundsPage extends BasePage {
     async reviewTransfer(formattedAmount: string): Promise<void> {
         await this.reviewButton.click();
         await expect(this.reviewDialog).toBeVisible();
-        await expect(this.reviewDialog).toContainText(formattedAmount);
+        await expect(this.reviewDialog.locator('p').filter({ hasText: 'Total amount to transfer:' }))
+            .toContainText(formattedAmount);
+    }
+
+    async verifyReviewAccounts({ from, to }: SelectedTransferAccounts): Promise<void> {
+        const lines = this.reviewDialog.locator('p');
+        for (const [label, account] of [['From', from], ['To', to]] as const) {
+            const line = lines.filter({ hasText: new RegExp('^\\s*' + label + '\\s') });
+            await expect(line).toBeVisible();
+            await expect.poll(async () => {
+                const text = (await line.innerText()).replace(/\s+/g, ' ').trim();
+                return text === `${label} ${account.accountName} - ${account.accountId} Current Balance: ${account.balance}`;
+            }, { message: label + ' account and balance should match the selection' }).toBe(true);
+        }
+    }
+
+    async cancelReview(): Promise<void> {
+        await this.reviewDialog.getByText('Cancel', { exact: true }).click();
+        await expect(this.reviewDialog).toBeHidden();
+        await this.verifyPageLoaded();
+        await expect(this.amountInput).toBeEditable();
+    }
+
+    async verifyAccountsUnchanged(before: SelectedTransferAccounts): Promise<void> {
+        await this.page.reload();
+        await this.verifyPageLoaded();
+        const after = await this.selectFirstSourceAndSecondDestinationAccounts();
+        for (const side of ['from', 'to'] as const) {
+            expect(after[side].accountId === before[side].accountId, side + ' account should match').toBe(true);
+            expect(after[side].balance === before[side].balance, side + ' balance should not change').toBe(true);
+        }
+    }
+
+    async verifyRequiredAccountSelections(): Promise<void> {
+        await this.verifyAccountChoicesAvailable();
+        for (const select of [this.fromAccountSelect, this.toAccountSelect]) {
+            await expect(select).toHaveJSProperty('required', true);
+            await expect(select).toHaveValue('');
+            await expect.poll(() => select.evaluate((element: HTMLSelectElement) =>
+                element.validity.valueMissing
+            ), { message: 'A required account is missing until selected' }).toBe(true);
+        }
     }
 
     async confirmTransfer(): Promise<void> {
@@ -96,7 +137,6 @@ export class TransferFundsPage extends BasePage {
     private async selectAccount(accountSelect: Locator, fieldName: string, optionIndex: number): Promise<void> {
         const options = accountSelect.locator('option');
 
-        await accountSelect.click();
         await expect(
             options.nth(optionIndex),
             `${fieldName} should provide at least ${optionIndex + 1} account options`

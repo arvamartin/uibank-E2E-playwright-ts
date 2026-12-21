@@ -10,27 +10,17 @@ The goal of this repository is to practice and demonstrate modern web test autom
 
 ## Test Coverage
 
-The automated tests currently cover the following areas:
+The seven `@smoke` tests check guest access to the login form, UI sign-in, the account overview and USD balances, navigation to transfers and account applications, transfer controls, and populated transaction history.
 
-- Authentication scenarios with valid and invalid credentials
-- Logout flow validation
-- Session token verification after login and logout
-- Account overview page validation
-- Account card visibility and clickability checks
-- Account balance visibility checks
-- Account details page validation
-- Account overview to account details navigation
-- Account details data consistency checks
-- Transaction table and account action visibility checks
-- Navigation from account details to the Transfer Money page
-- Transfer Funds form controls, account choices, and amount entry
-- API-based login setup for authenticated tests
+The 33 read-only `@regression` tests include the smoke suite. They also cover the following scenarios.
 
-The Transfer Funds tests stop before reviewing or submitting a transaction so they do not mutate shared remote account balances. The Apply For New Account submission flow is not implemented. Planned or in-progress areas:
+- Login errors, correction and retry, session persistence, logout, password recovery navigation and the initial registration form
+- Account detail consistency, browser navigation and transfer links
+- Application fields, account types, abandoning a savings application and preventing empty submissions
+- Transaction dates and currency, both date sort directions, keyword filtering, empty results, clearing filters, pagination, statement PDF and transaction export
+- Required transfer account choices and reviewing, editing and cancelling a one-cent transfer with both balances checked after reload
 
-- Apply for new account flow
-- Additional negative and edge case coverage
-- CI execution workflow
+Two additional `@regression @mutation` tests submit an account application and confirm a transfer. They change shared remote data. Both npm commands exclude them.
 
 ## Built With
 
@@ -107,25 +97,34 @@ Supported `ENV` values:
 
 If `ENV` is not provided, the tests use the production UI Bank URL by default.
 
+Use a dedicated demo identity with two distinct accounts and at least six transactions on its first account for pagination. The account list and transaction history should remain stable during a run. The API login helper always calls the public UiBank demo API, including when a different UI host is selected. Use the matching demo environment for API-assisted tests.
+
 ## Running the Tests
 
-Run the full test suite:
+Run the read-only suites across the configured projects with two workers.
 
 ```bash
-npx playwright test
+npm run test:smoke
+npm run test:regression
 ```
 
-Run tests in headed mode:
+Select a browser or feature, or list the selected tests before running.
 
 ```bash
-npx playwright test --headed
+npm run test:smoke -- --project=chromium
+npm run test:regression -- --project=webkit
+npm run test:regression -- --list
+npx playwright test --grep @transactions --grep-invert @mutation
 ```
 
-Run a specific test file:
+Unfiltered `npx playwright test` includes the two remote writes. Use only a dedicated, approved demo environment for those tests. Run each mutation separately on Chromium with one worker and retries disabled, with no other tests accessing those accounts.
 
-```bash
-npx playwright test tests/authentication/login.spec.ts
-```
+## Troubleshooting
+
+- The empty application test blocks outgoing writes and fails if the UI attempts to create an account. UiBank currently attempts a POST even when no account type is selected. The test cannot establish whether the server would accept that request.
+- Transfer previews can open with incomplete or non-positive inputs. Server-side validation, limits, fees and final status are outside read-only coverage. No beneficiary-management UI or controlled session-expiry mechanism was established.
+- If the login helper reports HTTP 500, the authenticated scenario failed during setup. Check the demo service before investigating the subsequent page assertions.
+- Reports, downloads and traces can contain demo account data. Keep them private.
 
 Open the Playwright HTML report:
 
@@ -145,4 +144,4 @@ npx playwright show-trace path/to/trace.zip
 
 ## Project Status
 
-This project is currently in progress. Core authentication and account overview/detail scenarios are implemented, while additional banking flows and CI integration are planned.
+Smoke and regression tests can run independently. CI integration is still planned.

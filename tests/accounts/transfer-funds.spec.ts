@@ -14,7 +14,7 @@ test.describe("@transfers Transfer Funds", () => {
         await page.goto(routes.transferMoney);
     });
 
-    test("@smoke shows the source, destination, amount, and review controls", async ({ transferFundsPage }) => {
+    test("@smoke @regression shows the source, destination, amount, and review controls", async ({ transferFundsPage }) => {
         await test.step("Verify the Transfer Money page is loaded", async () => {
             await transferFundsPage.verifyPageLoaded();
         });
@@ -22,6 +22,45 @@ test.describe("@transfers Transfer Funds", () => {
         await test.step("Verify transfer fields and available account choices", async () => {
             await transferFundsPage.verifyTransferFormDisplayed();
             await transferFundsPage.verifyAccountChoicesAvailable();
+        });
+    });
+
+    test('@regression requires an explicit source and destination account', async ({ transferFundsPage }) => {
+        await test.step('Verify both account selectors start empty and required', async () => {
+            await transferFundsPage.verifyPageLoaded();
+            await transferFundsPage.verifyRequiredAccountSelections();
+        });
+        await test.step('Select two distinct accounts', async () => {
+            await transferFundsPage.selectFirstSourceAndSecondDestinationAccounts();
+        });
+    });
+
+    test('@regression reviews a one-cent transfer, edits the amount and cancels without changing balances', async ({
+        transferFundsPage, blockWrites,
+    }) => {
+        await blockWrites();
+        const accounts = await test.step('Select two accounts and capture both balances', async () => {
+            await transferFundsPage.verifyPageLoaded();
+            return transferFundsPage.selectFirstSourceAndSecondDestinationAccounts();
+        });
+
+        await test.step('Check the cent amount and both account details in the preview', async () => {
+            await transferFundsPage.enterAmount(transfers.cent);
+            await transferFundsPage.verifyAmount(transfers.cent);
+            await transferFundsPage.reviewTransfer(transfers.formattedCent);
+            await transferFundsPage.verifyReviewAccounts(accounts);
+            await transferFundsPage.cancelReview();
+        });
+
+        await test.step('Review the corrected total with the same accounts', async () => {
+            await transferFundsPage.enterAmount(transfers.controlledAmount);
+            await transferFundsPage.reviewTransfer(transfers.formattedControlledAmount);
+            await transferFundsPage.verifyReviewAccounts(accounts);
+            await transferFundsPage.cancelReview();
+        });
+
+        await test.step('Reload and verify that neither balance changed', async () => {
+            await transferFundsPage.verifyAccountsUnchanged(accounts);
         });
     });
 

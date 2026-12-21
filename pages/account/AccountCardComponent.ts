@@ -15,6 +15,7 @@ export class AccountCardsComponent {
     }
 
     async verifySavingsAccountDisplayed(): Promise<void> {
+        await expect(this.accountCards.nth(1), 'Expected at least two accounts').toBeVisible();
         await expect(this.accountCards.last()).toBeVisible();
     }
 
@@ -34,6 +35,7 @@ export class AccountCardsComponent {
         for (let i = 0; i < count; i++) {
             const balanceLocator = this.accountCards.nth(i).getByText(/Account Balance:/);
             await expect(balanceLocator).toBeVisible();
+            await expect(balanceLocator).toHaveText(/^\s*Account Balance:\s*-?\$\d{1,3}(?:,\d{3})*\.\d{2}\s*$/);
         }
     }
 

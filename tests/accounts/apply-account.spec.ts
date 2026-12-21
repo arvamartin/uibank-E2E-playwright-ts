@@ -13,7 +13,7 @@ test.describe('@accounts Apply for New Account', () => {
         await page.goto(routes.account);
     });
 
-    test('@smoke opens the account application from the account overview', async ({
+    test('@smoke @regression opens the account application from the account overview', async ({
         accountsPage,
         applyAccountPage,
     }) => {
@@ -59,14 +59,34 @@ test.describe('@accounts Apply for New Account', () => {
         });
     });
 
-    test('@regression rejects an incomplete account application', async ({ page, applyAccountPage }) => {
+    test('@regression discards an unfinished savings application on back navigation', async ({
+        page, applyAccountPage, accountsPage,
+    }) => {
+        await test.step('Start a savings application without submitting it', async () => {
+            await page.goto(routes.applyNewAccount);
+            await applyAccountPage.verifyBlankApplication();
+            await applyAccountPage.enterNickname(accountApplication.nicknamePrefix);
+            await applyAccountPage.selectAccountType('Savings');
+        });
+
+        await test.step('Go back and reopen a blank application', async () => {
+            await applyAccountPage.navigateBack();
+            await accountsPage.verifyAccountOverviewLoaded();
+            await accountsPage.clickApplyForNewAccount();
+            await applyAccountPage.verifyBlankApplication();
+        });
+    });
+
+    test('@regression prevents an empty application from submitting an account creation request', async ({ page, applyAccountPage, blockWrites }) => {
         await page.goto(routes.applyNewAccount);
+        await applyAccountPage.verifyBlankApplication();
+        await blockWrites();
 
         await test.step('Submit the empty application', async () => {
             await applyAccountPage.apply();
         });
 
-        await test.step('Verify an account was not created', async () => {
+        await test.step('Verify the incomplete application stays on the form', async () => {
             await applyAccountPage.verifyIncompleteApplicationIsRejected();
         });
     });

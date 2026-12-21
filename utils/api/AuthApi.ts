@@ -25,7 +25,7 @@ export class AuthApi {
             }
         );
 
-        expect(response.ok()).toBeTruthy();
+        expect(response.ok(), `UiBank API login failed (HTTP ${response.status()})`).toBeTruthy();
 
         return await response.json();
     }

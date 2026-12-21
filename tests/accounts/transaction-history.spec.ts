@@ -2,9 +2,9 @@ import path from 'node:path';
 import { test } from '../fixtures';
 import { AuthHelper } from '../../utils/api/AuthHelper';
 import { DownloadUtil } from '../../utils/DownloadUtil';
-import { routes, users } from '../../utils/TestData';
+import { routes, transactionFilters, users } from '../../utils/TestData';
 
-test.describe('@accounts Transaction History', () => {
+test.describe('@accounts @transactions Transaction History', () => {
     test.beforeEach(async ({ page, request, accountsPage, accountDetailsPage }) => {
         await AuthHelper.loginByApi(
             page,
@@ -60,7 +60,8 @@ test.describe('@accounts Transaction History', () => {
 
         await test.step('Download and verify the account statement', async () => {
             const statementDownload = await transactionHistoryComponent.downloadStatement();
-            await DownloadUtil.saveAndVerify(statementDownload, exportsDirectory);
+            const filePath = await DownloadUtil.saveAndVerify(statementDownload, exportsDirectory, 'statement.pdf');
+            await DownloadUtil.verifyPdf(filePath);
         });
     });
 
@@ -74,9 +75,9 @@ test.describe('@accounts Transaction History', () => {
     });
 
     test('@regression filters transaction history by an existing transaction keyword', async ({ transactionHistoryComponent }) => {
-        const transactionKeyword = await test.step('Read a distinct keyword from a visible transaction', async () => {
+        const transactionKeyword = await test.step('Read a keyword from a visible transaction', async () => {
             await transactionHistoryComponent.verifyLoaded();
-            return transactionHistoryComponent.getDistinctKeywordFromFirstTransaction();
+            return transactionHistoryComponent.getKeywordFromFirstTransaction();
         });
 
         await test.step('Filter transaction history by the displayed keyword', async () => {
@@ -84,5 +85,35 @@ test.describe('@accounts Transaction History', () => {
             await transactionHistoryComponent.verifyFilteredTransactionsContain(transactionKeyword);
         });
     });
-});
 
+    test('@regression displays valid calendar dates, USD amounts, balances and descriptions', async ({ transactionHistoryComponent }) => {
+        await test.step('Check each visible transaction', async () => {
+            await transactionHistoryComponent.verifyDisplayedValues();
+        });
+    });
+
+    test('@regression clears a no-match filter and restores the original rows in order', async ({ transactionHistoryComponent: history }) => {
+        const original = await test.step('Read the populated first page', () => history.readRows());
+
+        await test.step('Filter by an absent keyword and verify the empty result', async () => {
+            await history.filterByKeyword(transactionFilters.noMatch);
+            await history.verifyEmptyResults();
+        });
+
+        await test.step('Clear the filter and compare every row', async () => {
+            await history.filterByKeyword('');
+            await history.verifyRowsMatch(original);
+        });
+    });
+
+    test('@regression orders transactions by date in both directions', async ({ transactionHistoryComponent: history }) => {
+        await test.step('Sort oldest first', () => history.sortAndVerifyDates('ascending'));
+        await test.step('Sort newest first', () => history.sortAndVerifyDates('descending'));
+    });
+
+    test('@regression preserves rows across page size changes and next/previous navigation', async ({ transactionHistoryComponent: history }) => {
+        const original = await test.step('Reduce the page size from ten to five', () => history.useFiveRowPages());
+        await test.step('Verify the remaining rows on page two', () => history.changePage('Next', original));
+        await test.step('Return to the first five rows', () => history.changePage('Previous', original));
+    });
+});

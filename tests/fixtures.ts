@@ -1,4 +1,4 @@
-import { test as base } from '@playwright/test';
+import { expect, test as base } from '@playwright/test';
 import { LoginPage } from '../pages/LoginPage';
 import { HomePage } from '../pages/HomePage';
 import { AccountsPage } from '../pages/account/AccountsPage';
@@ -9,6 +9,7 @@ import { HeaderComponent } from '../pages/components/HeaderComponent';
 import { TransactionHistoryComponent } from '../pages/components/TransactionHistoryComponent';
 
 type MyFixtures = {
+  blockWrites: () => Promise<void>;
   loginPage: LoginPage;
   homePage: HomePage;
   accountsPage: AccountsPage;
@@ -20,6 +21,21 @@ type MyFixtures = {
 };
 
 export const test = base.extend<MyFixtures>({
+  blockWrites: async ({ context }, use) => {
+    const blockedMethods: string[] = [];
+    await use(async () => {
+      await context.route('**/*', async route => {
+        const method = route.request().method();
+        if (['GET', 'HEAD', 'OPTIONS'].includes(method)) {
+          await route.continue();
+        } else {
+          blockedMethods.push(method);
+          await route.abort();
+        }
+      });
+    });
+    expect(blockedMethods, 'Blocked a write request during a read-only flow').toEqual([]);
+  },
   loginPage: async ({ page }, use) => {
     await use(new LoginPage(page));
   },
