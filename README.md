@@ -27,18 +27,28 @@ The 40 read-only `@regression` tests include the smoke suite. They also cover th
 Two additional `@regression @mutation` tests submit an account application and confirm a transfer. They change shared remote data. Both npm commands exclude them.
 
 ## Built With
-
 The project uses the following technologies and tools:
 
-- TypeScript
-- Playwright Test
-- Node.js
-- dotenv
-- Page Object Model
-- Playwright fixtures
-- API request context for test setup
-- HTML test reports
-- Trace collection on retry
+
+[![TypeScript][typescript-badge]](https://www.typescriptlang.org/)
+
+[![Playwright Test][playwright-badge]](https://playwright.dev/)
+
+[![Node.js][nodejs-badge]](https://nodejs.org/)
+
+[![dotenv][dotenv-badge]](https://github.com/motdotla/dotenv)
+
+[![csv-parse][csv-parse-badge]](https://csv.js.org/parse/)
+
+[![Page Object Model][pom-badge]](https://playwright.dev/docs/pom)
+
+[![Playwright Fixtures][fixtures-badge]](https://playwright.dev/docs/test-fixtures)
+
+[![API Request Context][api-request-badge]](https://playwright.dev/docs/api/class-apirequestcontext)
+
+[![HTML Test Reports][html-report-badge]](https://playwright.dev/docs/test-reporters#html-reporter)
+
+[![Trace on First Retry][trace-badge]](https://playwright.dev/docs/trace-viewer-intro#recording-a-trace)
 
 ## Project Structure
 
@@ -90,22 +100,18 @@ Create a `.env` file based on `.env.example`:
 E2E_VALID_USER_EMAIL=
 E2E_VALID_USER_USERNAME=
 E2E_VALID_USER_PASSWORD=
-ENV=
+ENV=prod
 ```
 
-Supported `ENV` values:
+Run the suite against the [public UiBank demo](https://uibank.uipath.com). The `ENV` setting is optional and defaults to `prod`, which selects this URL.
 
-- `dev`
-- `qa`
-- `prod`
-
-If `ENV` is not provided, the tests use the production UI Bank URL by default.
-
-Use a dedicated demo identity with two distinct accounts and at least six transactions on its first account for pagination. The account list and transaction history should remain stable during a run. The API login helper always calls the public UiBank demo API, including when a different UI host is selected. Use the matching demo environment for API-assisted tests.
+Use a dedicated demo identity with two distinct accounts and at least six transactions on its first account for pagination. The account list and transaction history should remain stable during a run. The API login helper calls the public UiBank demo API.
 
 ## Running the Tests
 
-Run the read-only suites across the configured projects with two workers.
+Playwright uses up to three workers by default. Each test has its own browser context. The fixture lets ordinary tests run together and grants `@serial` and `@mutation` tests exclusive access for the duration of their setup, test and teardown. This applies to direct Playwright, smoke and regression runs.
+
+The `@serial` tag marks successful sign-in, session recovery, logout, the balance comparison after cancelling a transfer, and the guarded account-application submission. Both npm commands exclude `@mutation`. Separate runner invocations still share remote account data when they use the same credentials.
 
 ```bash
 npm run test:smoke
@@ -117,17 +123,40 @@ Select a browser or feature, or list the selected tests before running.
 ```bash
 npm run test:smoke -- --project=chromium
 npm run test:regression -- --project=webkit
+npm run test:regression -- --project=chromium --grep "@serial"
 npm run test:regression -- --list
-npx playwright test --grep @transactions --grep-invert @mutation
+npx playwright test --grep-invert "@mutation"
+npx playwright test --grep "@transactions" --grep-invert "@mutation"
 ```
 
 Unfiltered `npx playwright test` includes the two remote writes. Use only a dedicated, approved demo environment for those tests. Run each mutation separately on Chromium with one worker and retries disabled, with no other tests accessing those accounts.
+
+## Running in CI mode
+
+The repository does not yet have a hosted CI workflow. To use the CI settings locally, run this from the project directory in PowerShell with your existing `.env` and an installed Chromium browser.
+
+```powershell
+$env:CI = "true"
+npm run test:smoke -- --project=chromium
+```
+
+For the broader suite, replace `test:smoke` with `test:regression`. CI mode forbids `test.only` and allows two retries. The scheduler still uses up to three workers and runs sensitive tests exclusively. Both npm commands exclude `@mutation`.
+
+On a Linux CI runner, configure `E2E_VALID_USER_EMAIL`, `E2E_VALID_USER_USERNAME`, and `E2E_VALID_USER_PASSWORD` as CI secrets and expose them to the test job. The current config launches browsers in headed mode, so Linux runners need a virtual display. [Playwright CI guide](https://playwright.dev/docs/ci#running-headed)
+
+```bash
+npm ci
+npx playwright install --with-deps chromium
+CI=true xvfb-run -a npm run test:smoke -- --project=chromium
+```
+
+The HTML report is available at `playwright-report/index.html`. The current regression suite reports the known app failures listed below.
 
 ## Troubleshooting
 
 - The empty application test blocks outgoing writes and fails if the UI attempts to create an account. UiBank currently attempts a POST even when no account type is selected. The test cannot establish whether the server would accept that request.
 - UiBank currently leaves **Confirm Transfer** enabled for empty, zero, negative and above-balance amounts. The four regressions flag this UI behavior without confirming a transfer, and the write guard blocks unexpected requests. Server-side validation, limits, fees and final status are outside read-only coverage. No beneficiary-management UI or controlled session-expiry mechanism was established.
-- If the login helper reports HTTP 500, the authenticated scenario failed during setup. Check the demo service before investigating the subsequent page assertions.
+- If the login helper reports HTTP 401 or 500, the authenticated scenario failed during API setup. The public Loan Lookup scenarios run without a test account.
 - Reports, downloads and traces can contain demo account data. Keep them private.
 
 Open the Playwright HTML report:
@@ -149,3 +178,14 @@ npx playwright show-trace path/to/trace.zip
 ## Project Status
 
 Smoke and regression tests can run independently. CI integration is still planned.
+
+[typescript-badge]: https://img.shields.io/badge/TypeScript-3178C6?style=for-the-badge&logo=typescript&logoColor=white
+[playwright-badge]: https://img.shields.io/badge/Playwright_Test-2EAD33?style=for-the-badge&logo=playwright&logoColor=white
+[nodejs-badge]: https://img.shields.io/badge/Node.js-3C873A?style=for-the-badge&logo=nodedotjs&logoColor=white
+[dotenv-badge]: https://img.shields.io/badge/dotenv-ECD53F?style=for-the-badge&logo=dotenv&logoColor=black
+[csv-parse-badge]: https://img.shields.io/badge/csv--parse-4654A3?style=for-the-badge
+[pom-badge]: https://img.shields.io/badge/Page_Object_Model-1D4ED8?style=for-the-badge
+[fixtures-badge]: https://img.shields.io/badge/Playwright_Fixtures-177F61?style=for-the-badge
+[api-request-badge]: https://img.shields.io/badge/API_Request_Context-0E7490?style=for-the-badge
+[html-report-badge]: https://img.shields.io/badge/HTML_Test_Reports-4338CA?style=for-the-badge
+[trace-badge]: https://img.shields.io/badge/Trace_on_First_Retry-7C3AED?style=for-the-badge

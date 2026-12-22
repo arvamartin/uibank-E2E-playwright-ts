@@ -1,8 +1,8 @@
 # Coding rules
 
-Use [CONTEXT.md](CONTEXT.md) as the source of truth for project architecture, configuration, environments, commands, implemented coverage, navigation, and known limitations. Follow the user's request first and keep changes scoped.
+Use [CONTEXT.md](CONTEXT.md) as the source of truth for project architecture, configuration, commands, implemented coverage, and known limitations. Use its [test strategy](CONTEXT.md#test-strategy), [test data requirements](CONTEXT.md#test-data-and-assertions), and [completion criteria](CONTEXT.md#ci-and-completion-criteria) when designing or reviewing tests. Follow the user's request first and keep changes scoped.
 
-Use [implementation_plan.md](implementation_plan.md) as the source of truth when proposing, designing, or creating tests. Before adding coverage, map the scenario to the plan's smoke or regression scope, implementation phases, and definition of done. Implement only scenarios supported by this repository and application; respect its test-data, environment, and financial-safety constraints. Treat the plan as a guide to apply incrementally within existing project conventions, not as permission to invent unsupported capabilities or expand the current request. If the plan and `CONTEXT.md` disagree about current project facts, use `CONTEXT.md` for those facts and document material gaps or assumptions.
+Before adding coverage, inspect the existing specs and fixtures, identify the available test data and supported application behavior, and document material assumptions or blockers. Reuse an existing page object, fixture, or helper where it fits.
 
 ## Page Object Model
 
@@ -14,7 +14,7 @@ Use [implementation_plan.md](implementation_plan.md) as the source of truth when
 ## Test design and data isolation
 
 - Use descriptive `test.describe`, test names, and meaningful `test.step` stages for setup, actions, and verification.
-- Make each test independent and safe under full parallel execution. Do not rely on ordering or assume a new browser context resets remote application data. Avoid shared mutable test data; use a dedicated account/environment when a scenario can mutate persistent state.
+- Keep each test independent of run order. Use the existing scheduler labels when a test needs exclusive access within a run. A new browser context keeps client state separate, while remote accounts and balances persist. Use dedicated test data for mutations.
 - Prefer UI login tests for authentication behavior. API-assisted login is a setup shortcut and calls the fixed production API; consider the environment mismatch before using it with a non-production UI.
 - Update relevant specs when changing page behavior. Do not claim a flow is covered just because its page object or route exists.
 
@@ -23,7 +23,7 @@ Use [implementation_plan.md](implementation_plan.md) as the source of truth when
 For a new or changed UI workflow, use this sequence unless the user explicitly requests a different approach:
 
 1. Inspect the relevant live UI in the browser before writing selectors or assertions. Record only observed controls, routes, option values, result states, and limitations; do not infer unsupported behavior.
-2. Map the scenario to `@smoke`, `@regression`, and, when it changes persistent remote state, `@mutation`. Keep the smoke case fast and navigation-focused; use regression tests for form behavior, validations, and meaningful business outcomes.
+2. Classify the scenario as `@smoke` or `@regression`, using both tags for shared coverage. Add `@serial` for sensitive cases that need exclusive access and `@mutation` when the test intentionally changes persistent remote state.
 3. Add or extend a page object/component and its fixture before adding test orchestration. Do not put reusable selectors, helper functions, or business assertions in a `.spec.ts` file.
 4. Assert the user-visible business outcome, not merely clicks or URLs. For transfers, verify the source and destination account histories and both resulting balances when the application supports them.
 5. Give mutable workflows unique controlled data. If the available remote data is shared and cannot support safe parallel execution, isolate the workflow to one browser/project or document the required serial execution; do not hide data races with fixed waits or retries.
