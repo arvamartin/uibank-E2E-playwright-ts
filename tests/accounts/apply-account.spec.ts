@@ -77,7 +77,7 @@ test.describe('@accounts Apply for New Account', () => {
         });
     });
 
-    test('@regression prevents an empty application from submitting an account creation request', async ({ page, applyAccountPage, blockWrites }) => {
+    test('@regression @serial prevents an empty application from submitting an account creation request', async ({ page, applyAccountPage, blockWrites }) => {
         await page.goto(routes.applyNewAccount);
         await applyAccountPage.verifyBlankApplication();
         await blockWrites();

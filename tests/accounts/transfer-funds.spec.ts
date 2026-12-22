@@ -64,7 +64,7 @@ test.describe("@transfers Transfer Funds", () => {
         });
     }
 
-    test('@regression reviews a one-cent transfer, edits the amount and cancels without changing balances', async ({
+    test('@regression @serial reviews a one-cent transfer, edits the amount and cancels without changing balances', async ({
         transferFundsPage, blockWrites,
     }) => {
         await blockWrites();

@@ -15,7 +15,7 @@ test.describe('@authentication @regression Login', () => {
         });
     });
 
-    test('@smoke Successful login with valid credentials', async ({ loginPage, homePage, page, headerComponent }) => {
+    test('@smoke @serial Successful login with valid credentials', async ({ loginPage, homePage, page, headerComponent }) => {
         await test.step('Sign in through the login page', async () => {
             await page.goto(routes.login);
             await loginPage.login(users.validUser.userName, users.validUser.password);
@@ -48,7 +48,7 @@ test.describe('@authentication @regression Login', () => {
         });
     }
 
-    test('can recover from a failed login and retain the session after reload', async ({ page, loginPage, accountsPage }) => {
+    test('@serial can recover from a failed login and retain the session after reload', async ({ page, loginPage, accountsPage }) => {
         await test.step('Attempt an invalid login', async () => {
             await page.goto(routes.login);
             await loginPage.login(users.invalidUser.userName, users.invalidUser.password);

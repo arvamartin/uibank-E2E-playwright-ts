@@ -9,8 +9,10 @@ import { ApplyAccountPage } from '../pages/account/ApplyAccountPage';
 import { HeaderComponent } from '../pages/components/HeaderComponent';
 import { TransactionHistoryComponent } from '../pages/components/TransactionHistoryComponent';
 import { LoanLookupPage } from '../pages/loans/LoanLookupPage';
+import { acquireTestSlot, schedulerWaitMs } from '../utils/TestRunScheduler';
 
 type MyFixtures = {
+  testSlot: void;
   blockWrites: () => Promise<void>;
   loginPage: LoginPage;
   homePage: HomePage;
@@ -25,6 +27,15 @@ type MyFixtures = {
 };
 
 export const test = base.extend<MyFixtures>({
+  testSlot: [async ({}, use, testInfo) => {
+    const exclusive = testInfo.tags.includes('@serial') || testInfo.tags.includes('@mutation');
+    const release = await acquireTestSlot(testInfo.config, exclusive);
+    try {
+      await use();
+    } finally {
+      release();
+    }
+  }, { auto: true, timeout: schedulerWaitMs + 5_000 }],
   blockWrites: async ({ context }, use) => {
     const blockedMethods: string[] = [];
     await use(async () => {

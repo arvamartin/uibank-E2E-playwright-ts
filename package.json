@@ -3,8 +3,8 @@
   "version": "1.0.0",
   "main": "index.js",
   "scripts": {
-    "test:smoke": "playwright test --grep @smoke --grep-invert @mutation --workers=2",
-    "test:regression": "playwright test --grep @regression --grep-invert @mutation --workers=2"
+    "test:smoke": "playwright test --grep @smoke --grep-invert @mutation",
+    "test:regression": "playwright test --grep @regression --grep-invert @mutation"
   },
   "keywords": [],
   "author": "",
