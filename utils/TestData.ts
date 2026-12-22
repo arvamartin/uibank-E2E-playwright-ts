@@ -3,9 +3,15 @@ import { requiredEnv } from './config';
 
 export const users = {
     validUser: {
-        email: requiredEnv('E2E_VALID_USER_EMAIL'),
-        userName: requiredEnv('E2E_VALID_USER_USERNAME'),
-        password: requiredEnv('E2E_VALID_USER_PASSWORD'),
+        get email() {
+            return requiredEnv('E2E_VALID_USER_EMAIL');
+        },
+        get userName() {
+            return requiredEnv('E2E_VALID_USER_USERNAME');
+        },
+        get password() {
+            return requiredEnv('E2E_VALID_USER_PASSWORD');
+        },
     },
 
     invalidUser: {
@@ -26,6 +32,16 @@ export const routes = {
     transferMoney: '/accounts/transfer-money',
     accountMaintenance: '/accounts/maintenance',
     applyNewAccount: '/accounts/account-apply',
+    loans: '/loans',
+    loanLookup: '/loans/lookup',
+    loanDetails: '/loans/detailView',
+} as const;
+
+export const loanLookupData = {
+    missingLoanId: 'e2e-unknown-loan-initial',
+    retryLoanId: 'e2e-unknown-loan-retry',
+    noMatchMessage: "We weren't able to locate a matching loan ID.",
+    retryMessage: 'Double check your loan ID and try again!',
 } as const;
 
 
@@ -45,6 +61,11 @@ export const transfers = {
     formattedCent: '$0.01',
     controlledAmount: '1',
     formattedControlledAmount: '$1.00',
+    invalidAmounts: {
+        empty: '',
+        zero: '0',
+        negative: '-1',
+    },
 } as const;
 
 export const accountApplication = {

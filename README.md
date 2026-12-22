@@ -10,15 +10,19 @@ The goal of this repository is to practice and demonstrate modern web test autom
 
 ## Test Coverage
 
-The seven `@smoke` tests check guest access to the login form, UI sign-in, the account overview and USD balances, navigation to transfers and account applications, transfer controls, and populated transaction history.
+The eight `@smoke` tests check guest access to the login form, UI sign-in, the account overview and USD balances, navigation to transfers and account applications, transfer controls, populated transaction history, and navigation to the public Loan Lookup form.
 
-The 33 read-only `@regression` tests include the smoke suite. They also cover the following scenarios.
+The 40 read-only `@regression` tests include the smoke suite. They also cover the following scenarios.
 
 - Login errors, correction and retry, session persistence, logout, password recovery navigation and the initial registration form
 - Account detail consistency, browser navigation and transfer links
 - Application fields, account types, abandoning a savings application and preventing empty submissions
-- Transaction dates and currency, both date sort directions, keyword filtering, empty results, clearing filters, pagination, statement PDF and transaction export
+- Transaction dates and currency, both date sort directions, keyword filtering, empty results, clearing filters, pagination, and PDF statement downloads
+- CSV transaction export headers and comparison of the visible dates, USD amounts, balances and descriptions with the exported records
+- Dispute Transaction maintenance message and return to the same account and transaction history
 - Required transfer account choices and reviewing, editing and cancelling a one-cent transfer with both balances checked after reload
+- Transfer confirmation validation for empty, zero, negative and above-balance amounts
+- Loan lookup with a nonexistent ID, followed by a return to the blank form and a second lookup
 
 Two additional `@regression @mutation` tests submit an account application and confirm a transfer. They change shared remote data. Both npm commands exclude them.
 
@@ -122,7 +126,7 @@ Unfiltered `npx playwright test` includes the two remote writes. Use only a dedi
 ## Troubleshooting
 
 - The empty application test blocks outgoing writes and fails if the UI attempts to create an account. UiBank currently attempts a POST even when no account type is selected. The test cannot establish whether the server would accept that request.
-- Transfer previews can open with incomplete or non-positive inputs. Server-side validation, limits, fees and final status are outside read-only coverage. No beneficiary-management UI or controlled session-expiry mechanism was established.
+- UiBank currently leaves **Confirm Transfer** enabled for empty, zero, negative and above-balance amounts. The four regressions flag this UI behavior without confirming a transfer, and the write guard blocks unexpected requests. Server-side validation, limits, fees and final status are outside read-only coverage. No beneficiary-management UI or controlled session-expiry mechanism was established.
 - If the login helper reports HTTP 500, the authenticated scenario failed during setup. Check the demo service before investigating the subsequent page assertions.
 - Reports, downloads and traces can contain demo account data. Keep them private.
 

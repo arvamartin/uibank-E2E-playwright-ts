@@ -1,4 +1,4 @@
-import { Page, Locator, expect } from '@playwright/test';
+import { Page, expect } from '@playwright/test';
 
 export class HeaderComponent {
     private readonly page: Page;
@@ -19,5 +19,10 @@ export class HeaderComponent {
         for (const element of elements) {
             await expect(this.headerElements[element]()).toBeVisible();
         }
+    }
+
+    async openLoans(): Promise<void> {
+        await this.headerElements.Products().click();
+        await this.page.getByRole('navigation').getByRole('link', { name: 'Loans', exact: true }).click();
     }
 }

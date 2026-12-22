@@ -2,6 +2,7 @@ import path from 'node:path';
 import { test } from '../fixtures';
 import { AuthHelper } from '../../utils/api/AuthHelper';
 import { DownloadUtil } from '../../utils/DownloadUtil';
+import { verifyTransactionCsv } from '../../utils/TransactionExport';
 import { routes, transactionFilters, users } from '../../utils/TestData';
 
 test.describe('@accounts @transactions Transaction History', () => {
@@ -24,9 +25,7 @@ test.describe('@accounts @transactions Transaction History', () => {
         });
     });
 
-    test('@regression displays the transaction history columns and controls', async ({ page, transactionHistoryComponent, accountDetailsPage }) => {
-        const accountDetailsUrl = page.url();
-
+    test('@regression displays the transaction history controls and opens Transfer Money', async ({ transactionHistoryComponent, accountDetailsPage }) => {
         await test.step('Verify table columns and transaction-history controls', async () => {
             await transactionHistoryComponent.verifyLoaded();
             await transactionHistoryComponent.verifyTableColumns();
@@ -40,18 +39,24 @@ test.describe('@accounts @transactions Transaction History', () => {
         await test.step('Verify the Transfer Money route', async () => {
             await accountDetailsPage.verifyUrl(routes.transferMoney);
         });
+    });
 
-        await test.step('Return to transaction history', async () => {
-            await page.goto(accountDetailsUrl);
+    test('@regression shows dispute maintenance and returns to the same account history', async ({
+        page, accountDetailsPage, accountMaintenancePage, transactionHistoryComponent: history,
+    }) => {
+        const accountDetailsUrl = page.url();
+        const originalRows = await test.step('Capture the selected account history', () => history.readRows());
+
+        await test.step('Open Dispute Transaction and verify the maintenance message', async () => {
+            await history.clickDisputeTransaction();
+            await accountMaintenancePage.verifyScheduledMaintenance();
+        });
+
+        await test.step('Use the maintenance page back control to restore the same account and rows', async () => {
+            await accountMaintenancePage.goBack();
+            await accountDetailsPage.verifyUrl(accountDetailsUrl);
             await accountDetailsPage.verifyPageLoaded();
-        });
-
-        await test.step('Open Dispute Transaction from transaction history', async () => {
-            await transactionHistoryComponent.clickDisputeTransaction();
-        });
-
-        await test.step('Verify the account maintenance route', async () => {
-            await accountDetailsPage.verifyUrl(routes.accountMaintenance);
+            await history.verifyRowsMatch(originalRows);
         });
     });
 
@@ -65,12 +70,24 @@ test.describe('@accounts @transactions Transaction History', () => {
         });
     });
 
-    test('@regression downloads the transaction export', async ({ transactionHistoryComponent }, testInfo) => {
-        const exportsDirectory = path.join(testInfo.outputDir, 'transaction-history-exports');
+    test.describe('Transaction export', () => {
+        const timeZone = 'UTC';
+        test.use({ timezoneId: timeZone });
 
-        await test.step('Download and verify the transaction export', async () => {
-            const transactionsDownload = await transactionHistoryComponent.downloadTransactions();
-            await DownloadUtil.saveAndVerify(transactionsDownload, exportsDirectory);
+        test('@regression exports CSV data that match the visible transaction history', async ({
+            transactionHistoryComponent: history,
+        }, testInfo) => {
+            const displayedRows = await test.step('Capture the visible transaction rows', () => history.readRows());
+            const exportsDirectory = path.join(testInfo.outputDir, 'transaction-history-exports');
+
+            const filePath = await test.step('Download the transaction CSV', async () => {
+                const download = await history.downloadTransactions();
+                return DownloadUtil.saveAndVerify(download, exportsDirectory);
+            });
+
+            await test.step('Verify CSV headers and match the visible date, amount, balance and description', async () => {
+                await verifyTransactionCsv(filePath, displayedRows, timeZone);
+            });
         });
     });
 

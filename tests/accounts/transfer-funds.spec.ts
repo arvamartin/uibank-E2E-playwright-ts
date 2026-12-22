@@ -35,6 +35,35 @@ test.describe("@transfers Transfer Funds", () => {
         });
     });
 
+    const invalidAmountCases = [
+        { name: 'an empty amount', input: () => transfers.invalidAmounts.empty },
+        { name: 'a zero amount', input: () => transfers.invalidAmounts.zero },
+        { name: 'a negative amount', input: () => transfers.invalidAmounts.negative },
+        {
+            name: 'an amount above the source balance',
+            // Use the next whole dollar to keep this case independent of decimal precision.
+            input: (balance: string) => String(Math.floor(Number(balance.slice(1))) + 1),
+        },
+    ];
+
+    for (const { name, input } of invalidAmountCases) {
+        test(`@regression blocks transfer confirmation for ${name}`, async ({ transferFundsPage, blockWrites }) => {
+            await blockWrites();
+
+            const accounts = await test.step('Select two distinct accounts and read the source balance', async () => {
+                await transferFundsPage.verifyPageLoaded();
+                return transferFundsPage.selectFirstSourceAndSecondDestinationAccounts();
+            });
+
+            await test.step('Enter the invalid amount and verify confirmation is blocked', async () => {
+                const amount = input(accounts.from.balance);
+                await transferFundsPage.enterAmount(amount);
+                await transferFundsPage.verifyAmount(amount);
+                await transferFundsPage.verifyInvalidAmountCannotBeConfirmed();
+            });
+        });
+    }
+
     test('@regression reviews a one-cent transfer, edits the amount and cancels without changing balances', async ({
         transferFundsPage, blockWrites,
     }) => {

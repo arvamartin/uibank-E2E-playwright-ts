@@ -82,6 +82,28 @@ export class TransferFundsPage extends BasePage {
         await expect(this.amountInput).toHaveValue(amount);
     }
 
+    async verifyInvalidAmountCannotBeConfirmed(): Promise<void> {
+        if (await this.reviewButton.isDisabled()) {
+            await expect(this.reviewDialog).toBeHidden();
+            return;
+        }
+
+        await this.reviewButton.click();
+        await expect.poll(async () => {
+            if (await this.reviewDialog.isVisible()) {
+                if (await this.confirmTransferButton.isVisible()) {
+                    return await this.confirmTransferButton.isDisabled() ? 'blocked' : 'confirmation enabled';
+                }
+                return 'no confirmation or validation shown in the review dialog';
+            }
+
+            const amountRejected = await this.amountInput.evaluate((input: HTMLInputElement) =>
+                !input.validity.valid || input.getAttribute('aria-invalid') === 'true'
+            );
+            return amountRejected ? 'blocked' : 'no amount validation shown';
+        }, { message: 'An invalid transfer amount must be rejected before it can be confirmed' }).toBe('blocked');
+    }
+
     async reviewTransfer(formattedAmount: string): Promise<void> {
         await this.reviewButton.click();
         await expect(this.reviewDialog).toBeVisible();

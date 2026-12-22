@@ -3,10 +3,12 @@ import { LoginPage } from '../pages/LoginPage';
 import { HomePage } from '../pages/HomePage';
 import { AccountsPage } from '../pages/account/AccountsPage';
 import { AccountDetailsPage } from '../pages/account/AccountDetailsPage';
+import { AccountMaintenancePage } from '../pages/account/AccountMaintenancePage';
 import { TransferFundsPage } from '../pages/account/TransferFundsPage';
 import { ApplyAccountPage } from '../pages/account/ApplyAccountPage';
 import { HeaderComponent } from '../pages/components/HeaderComponent';
 import { TransactionHistoryComponent } from '../pages/components/TransactionHistoryComponent';
+import { LoanLookupPage } from '../pages/loans/LoanLookupPage';
 
 type MyFixtures = {
   blockWrites: () => Promise<void>;
@@ -14,10 +16,12 @@ type MyFixtures = {
   homePage: HomePage;
   accountsPage: AccountsPage;
   accountDetailsPage: AccountDetailsPage;
+  accountMaintenancePage: AccountMaintenancePage;
   transferFundsPage: TransferFundsPage;
   applyAccountPage: ApplyAccountPage;
   headerComponent: HeaderComponent;
   transactionHistoryComponent: TransactionHistoryComponent;
+  loanLookupPage: LoanLookupPage;
 };
 
 export const test = base.extend<MyFixtures>({
@@ -48,6 +52,9 @@ export const test = base.extend<MyFixtures>({
   accountDetailsPage: async ({ page }, use) => {
     await use(new AccountDetailsPage(page));
   },
+  accountMaintenancePage: async ({ page }, use) => {
+    await use(new AccountMaintenancePage(page));
+  },
   transferFundsPage: async ({ page }, use) => {
     await use(new TransferFundsPage(page));
   },
@@ -59,5 +66,8 @@ export const test = base.extend<MyFixtures>({
   },
   transactionHistoryComponent: async ({ page }, use) => {
     await use(new TransactionHistoryComponent(page));
+  },
+  loanLookupPage: async ({ page }, use) => {
+    await use(new LoanLookupPage(page));
   },
 });

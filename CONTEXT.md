@@ -4,7 +4,7 @@ This repository contains TypeScript end-to-end tests for the UiPath UI Bank appl
 
 ## Architecture
 
-- `tests/` contains Playwright specs, grouped under `authentication/` and `accounts/`.
+- `tests/` contains Playwright specs, grouped under `authentication/`, `accounts/`, and `loans/`.
 - `tests/fixtures.ts` extends Playwright's `test` with page-object fixtures.
 - `pages/` contains page objects and reusable UI components. `BasePage` provides shared URL and session-token checks.
 - `utils/TestData.ts` contains route constants, test user values, and the invalid-login message.
@@ -12,13 +12,13 @@ This repository contains TypeScript end-to-end tests for the UiPath UI Bank appl
 - `utils/api/` contains API-assisted authentication.
 - `playwright.config.ts` is the source for runner settings.
 
-The implementation uses Playwright Test, TypeScript, and dotenv. `package.json` provides read-only smoke and regression scripts and does not declare a lint tool or TypeScript compiler dependency. `tsconfig.json` enables strict checking options and includes `pages/**/*.ts`, `tests/**/*.ts`, `utils/**/*.ts`, and `playwright.config.ts`, but there is no project-provided type-check command.
+The implementation uses Playwright Test, TypeScript, dotenv, and `csv-parse` for transaction export checks. `package.json` provides read-only smoke and regression scripts and does not declare a lint tool or TypeScript compiler dependency. `tsconfig.json` enables strict checking options and includes `pages/**/*.ts`, `tests/**/*.ts`, `utils/**/*.ts`, and `playwright.config.ts`, but there is no project-provided type-check command.
 
 ## Configuration and environments
 
 `ENV` accepts `dev`, `qa`, or `prod`; absent `ENV` defaults to `prod`. `utils/config.ts` maps these to the UI hosts `https://dev-uibank.uipath.com`, `https://qa-uibank.uipath.com`, and `https://uibank.uipath.com`.
 
-`utils/TestData.ts` reads `E2E_VALID_USER_EMAIL`, `E2E_VALID_USER_USERNAME`, and `E2E_VALID_USER_PASSWORD` at import time. Consequently, those values are required to load specs that import `TestData`, including invalid-login tests. Put local values in `.env`; do not print, commit, or include credentials, session tokens, or private account data in reports or attachments.
+`utils/TestData.ts` reads `E2E_VALID_USER_EMAIL`, `E2E_VALID_USER_USERNAME`, and `E2E_VALID_USER_PASSWORD` when a test accesses the corresponding valid user field. Public loan lookup tests run without those credentials. Keep local credentials in `.env` and exclude them from source, reports and attachments.
 
 Important environment limitation: `utils/api/AuthApi.ts` posts login credentials to the fixed production API host `https://uibank-api.azurewebsites.net/api/users/login`, while the browser UI host follows `ENV`. API-assisted login against a non-production UI therefore still calls production API. Treat this as a cross-environment risk when selecting `ENV` and test accounts.
 
@@ -60,11 +60,12 @@ Coverage is determined by nonempty specs, not filenames or page-object methods:
 - `tests/accounts/account-overview.spec.ts`: API-assisted setup and account overview/cards visibility, clickability, and formatted USD balances for multiple accounts.
 - `tests/accounts/account-overview-navigation.spec.ts`: navigation from overview to Transfer Funds and Apply For New Account routes, and browser-back navigation to overview.
 - `tests/accounts/account-details.spec.ts`: account detail display and consistency with overview, transaction table/actions visibility, and navigation to Transfer Money.
-- `tests/accounts/transfer-funds.spec.ts`: required account choices, review, edit and cancellation with balance checks, plus a controlled first-account-to-second-account workflow that verifies both accounts' resulting balances and transfer-history rows. The mutating workflow is Chromium-only because it uses a shared remote account pair.
+- `tests/accounts/transfer-funds.spec.ts`: required account choices, confirmation validation for empty, zero, negative and above-balance amounts, review, edit and cancellation with balance checks, plus a controlled first-account-to-second-account workflow that verifies both accounts' resulting balances and transfer-history rows. The mutating workflow is Chromium-only because it uses a shared remote account pair.
 - `tests/accounts/apply-account.spec.ts`: account-application navigation, form controls, account-type choices, back navigation, discarding a savings draft, a write guard that flags attempted incomplete submissions, and a tagged `@mutation` account-creation workflow that verifies the creation result and account overview.
-- `tests/accounts/transaction-history.spec.ts`: populated transactions, dates, currency, statement PDF, export, filters, empty results, reset, date sorting and pagination.
+- `tests/accounts/transaction-history.spec.ts`: populated transactions, dates, currency, statement PDF, CSV content matched to the visible history in UTC, filters, empty results, reset, date sorting, pagination, and return from dispute maintenance to the same account history.
+- `tests/loans/loan-lookup.spec.ts`: guest navigation from Products to Loan Lookup, no-match guidance, returning to a blank lookup, and retrying with a different nonexistent ID.
 
-The seven smoke cases also belong to the 33 read-only regression cases. Two more regression cases carry `@mutation`. Pagination needs at least six transactions on the first account. Application and transfer tests that use `blockWrites` reject unexpected write requests locally. See README for observed UI limitations.
+The eight smoke cases also belong to the 40 read-only regression cases. Two more regression cases carry `@mutation`. Pagination needs at least six transactions on the first account. Application and transfer tests that use `blockWrites` reject unexpected write requests locally. See README for observed UI limitations.
 
 ## Navigation and known limitations
 
