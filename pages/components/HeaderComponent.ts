@@ -22,7 +22,14 @@ export class HeaderComponent {
     }
 
     async openLoans(): Promise<void> {
-        await this.headerElements.Products().click();
-        await this.page.getByRole('navigation').getByRole('link', { name: 'Loans', exact: true }).click();
+        const products = this.headerElements.Products();
+        const loans = this.page.getByRole('navigation').getByRole('link', { name: 'Loans', exact: true });
+
+        await expect(products).toBeVisible();
+        await expect(products).toBeEnabled();
+        await products.press('Enter');
+        await expect(products).toHaveAttribute('aria-expanded', 'true');
+        await expect(loans).toBeVisible();
+        await loans.press('Enter');
     }
 }

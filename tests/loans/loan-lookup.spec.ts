@@ -24,7 +24,7 @@ test.describe('@loans @regression Loan Lookup', () => {
             await loanLookupPage.verifyNoMatch(loanLookupData.missingLoanId);
         });
 
-        await test.step('Return using the result page back control', async () => {
+        await test.step('Return to the blank form with browser Back', async () => {
             await loanLookupPage.returnToLookup();
         });
 

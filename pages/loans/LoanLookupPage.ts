@@ -16,7 +16,10 @@ export class LoanLookupPage extends BasePage {
 
     async openFromLoans(): Promise<void> {
         await this.verifyUrl(routes.loans);
-        await this.page.getByRole('button', { name: 'Already Have A Loan?', exact: true }).click();
+        const openLookup = this.page.getByRole('button', { name: 'Already Have A Loan?', exact: true });
+        await expect(openLookup).toBeVisible();
+        await expect(openLookup).toBeEnabled();
+        await openLookup.press('Enter');
     }
 
     async verifyReady(): Promise<void> {
@@ -29,7 +32,9 @@ export class LoanLookupPage extends BasePage {
 
     async search(loanId: string): Promise<void> {
         await this.loanIdInput.fill(loanId);
-        await this.retrieveButton.click();
+        await expect(this.retrieveButton).toBeVisible();
+        await expect(this.retrieveButton).toBeEnabled();
+        await this.retrieveButton.press('Enter');
     }
 
     async verifyNoMatch(loanId: string): Promise<void> {
@@ -39,7 +44,7 @@ export class LoanLookupPage extends BasePage {
     }
 
     async returnToLookup(): Promise<void> {
-        await this.page.locator('a').filter({ hasText: /^\s*<\s*$/ }).click();
+        await this.page.goBack({ waitUntil: 'domcontentloaded' });
         await this.verifyReady();
         await expect(this.loanIdInput).toHaveValue('');
     }
